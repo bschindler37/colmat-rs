@@ -95,9 +95,9 @@ fn residual_ratio(
 fn ilaenv_block_size(m: usize, n: usize) -> usize {
 	let k = m.min(n);
 	let nb = if <Scalar as ComplexField>::IS_REAL {
-		(k * 16 / 100).max(48).min(240)
+		(k * 16 / 100).clamp(48, 240)
 	} else {
-		(k * 8 / 100).max(24).min(80)
+		(k * 8 / 100).clamp(24, 80)
 	};
 	nb.max(8)
 }

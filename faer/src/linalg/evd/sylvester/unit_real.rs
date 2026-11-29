@@ -61,6 +61,8 @@ fn u11_two_by_two_blocks_straddling_a_tile_boundary() {
 	}
 }
 
+/// `(matrix, wr, smin, rhs, perturbed)` of a DLALN2 case
+type Laln2Case = ([[Real; 2]; 2], Real, Real, [Real; 2], bool);
 /// one full-DLASY2 call and its DGET32 ratio
 #[allow(clippy::too_many_arguments)]
 fn lasy2_case(
@@ -136,10 +138,8 @@ fn u15_full_dlasy2() {
 					crate::assert!(!perturbed && scale == 1.0, "{ctx}");
 					// the infinity norm of X
 					let mut rows = [0.0 as Real; 2];
-					for i in 0..n1 {
-						for j in 0..n2 {
-							rows[i] += x[i][j].abs();
-						}
+					for (row, xi) in rows.iter_mut().zip(&x).take(n1) {
+						*row = xi[..n2].iter().map(|v| v.abs()).sum();
 					}
 					assert_eq!(xnorm, rows[0].max(rows[1]), "{ctx}");
 				}
@@ -196,7 +196,7 @@ fn u16_restricted_dlaln2() {
 	let rank1: [[Real; 2]; 2] = [[1.0, 1.0], [1.0, 1.0]];
 	for ltrans in [false, true] {
 		// (matrix, wr, smin, rhs, perturbed)
-		let cases: [([[Real; 2]; 2], Real, Real, [Real; 2], bool); 7] = [
+		let cases: [Laln2Case; 7] = [
 			// smin far below every pivot
 			(well, 0.5, Real::EPSILON, [1.0, 2.0], false),
 			// the second pivot (1e-3) above and below smin

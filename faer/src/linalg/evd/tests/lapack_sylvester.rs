@@ -1,5 +1,6 @@
-// ?SYL01, ?GET35 and DGET32 adapted from LAPACK 3.12.0 TESTING/EIG (tensor4all/colmat-rs#325),
-// distributed in OpenBLAS 791b02a1a00c996b66a894f6df93421c53b62d80, plus colmat's tiled extensions.
+// ?SYL01, ?GET35 and DGET32 adapted from LAPACK 3.12.0 TESTING/EIG
+// (tensor4all/colmat-rs#325), distributed in OpenBLAS
+// 791b02a1a00c996b66a894f6df93421c53b62d80, plus colmat's tiled extensions.
 // Deterministic Rust fixtures replace xLATMR.
 // Copyright (c) 1992-2023 The University of Tennessee and The University
 // of Tennessee Research Foundation. All rights reserved.
@@ -9,31 +10,38 @@
 // See COPYING.LAPACK.BSD.
 //
 // Tester loops (raw line numbers of the pinned sources):
-// - DGET32 (dget32.f:156-410): `xLASY2`, every (n1, n2) in {1, 2}^2, both transposes, both signs.
-//   The ratio is `get32_ratio` of the support file. Real only (through `lasy2_adapter`).
-// - DGET35/SGET35 (real) and ZGET35/CGET35 (complex): `xTRSYL` (`Unblocked`). The complex records
-//   are the nine of zec.in/cec.in, in `lapack_sylvester_fixtures.rs`; the real ones are built from
-//   `IDIM`/`IVAL` there. The ratio is `residual_ratio`.
-// - DSYL01 and its S/C/Z variants: `xTRSYL` and `xTRSYL3` (`Unblocked` and `Blocked` with
-//   `block_size: 0`, i.e. the ILAENV tile size) on the same input. Adaptations: the inputs are
-//   deterministic upper triangular fixtures with the largest entry modulus scaled to one (as
-//   xLATMR with ANORM = 1), not LAPACK's random sequence; the sequences restart for every
-//   (J, ISGN) in LAPACK, so the fixtures here do not depend on J or ISGN either. LAPACK counts
-//   `info != 0` (NINFO) without failing on it; so does this port (an `eprintln!` diagnostic).
-//   SSYL01 (ssyl01.f:246-251) accumulates its first residual into `C` instead of `CC`, so its
-//   second solve sees the residual as right-hand side; the intent of the sibling testers is
-//   ported here (both solves see the same `C`).
+// - DGET32 (dget32.f:156-410): `xLASY2`, every (n1, n2) in {1, 2}^2, both
+//   transposes, both signs. The ratio is `get32_ratio` of the support file.
+//   Real only (through `lasy2_adapter`).
+// - DGET35/SGET35 (real) and ZGET35/CGET35 (complex): `xTRSYL` (`Unblocked`).
+//   The complex records are the nine of zec.in/cec.in, in
+//   `lapack_sylvester_fixtures.rs`; the real ones are built from `IDIM`/`IVAL`
+//   there. The ratio is `residual_ratio`.
+// - DSYL01 and its S/C/Z variants: `xTRSYL` and `xTRSYL3` (`Unblocked` and
+//   `Blocked` with `block_size: 0`, i.e. the ILAENV tile size) on the same
+//   input. Adaptations: the inputs are deterministic upper triangular fixtures
+//   with the largest entry modulus scaled to one (as xLATMR with ANORM = 1),
+//   not LAPACK's random sequence; the sequences restart for every (J, ISGN) in
+//   LAPACK, so the fixtures here do not depend on J or ISGN either. LAPACK
+//   counts `info != 0` (NINFO) without failing on it; so does this port (an
+//   `eprintln!` diagnostic). SSYL01 (ssyl01.f:246-251) accumulates its first
+//   residual into `C` instead of `CC`, so its second solve sees the residual as
+//   right-hand side; the intent of the sibling testers is ported here (both
+//   solves see the same `C`).
 //
-// The tiled extensions are colmat's own, not LAPACK's: no LAPACK tester reaches the paths they
-// drive (SSYL01 never tiles, the SYL01 factors are strictly upper triangular so no 2x2 block meets
-// a tile boundary, GET35 is too small to tile, and nothing but SYL01's consistency check looks near
-// the `SCALE = 0` return). The ratio and its threshold are LAPACK's, unchanged.
+// The tiled extensions are colmat's own, not LAPACK's: no LAPACK tester reaches
+// the paths they drive (SSYL01 never tiles, the SYL01 factors are strictly
+// upper triangular so no 2x2 block meets a tile boundary, GET35 is too small to
+// tile, and nothing but SYL01's consistency check looks near the `SCALE = 0`
+// return). The ratio and its threshold are LAPACK's, unchanged.
 include!("lapack_sylvester_support.rs");
 include!("lapack_sylvester_fixtures.rs");
 
-// ---- loop-bound counters ---------------------------------------------------------------------
+// ---- loop-bound counters
+// ---------------------------------------------------------------------
 
-/// DGET32: 8 = (LTRANL, LTRANR, ISGN) times the four (n1, n2) sections of dget32.f
+/// DGET32: 8 = (LTRANL, LTRANR, ISGN) times the four (n1, n2) sections of
+/// dget32.f
 fn get32_planned() -> usize {
 	8 * (3 * 3 * 3
 		+ 8 * 3 * 3 * 3 * 3
@@ -54,17 +62,33 @@ fn syl01_grid() -> (Vec<usize>, Vec<usize>, Real) {
 	if <Scalar as ComplexField>::IS_REAL {
 		if single {
 			// ssyl01.f: MAXM = 101, MAXN = 138, VM(2) = 0.05
-			((32..=101).step_by(71).collect(), (51..=138).step_by(47).collect(), 0.05)
+			(
+				(32..=101).step_by(71).collect(),
+				(51..=138).step_by(47).collect(),
+				0.05,
+			)
 		} else {
 			// dsyl01.f: MAXM = 245, MAXN = 192, VM(2) = 1e-6
-			((32..=245).step_by(71).collect(), (51..=192).step_by(47).collect(), 1e-6)
+			(
+				(32..=245).step_by(71).collect(),
+				(51..=192).step_by(47).collect(),
+				1e-6,
+			)
 		}
 	} else if single {
 		// csyl01.f: MAXM = 101, MAXN = 138, VM(2) = 0.5
-		((32..=101).step_by(23).collect(), (51..=138).step_by(29).collect(), 0.5)
+		(
+			(32..=101).step_by(23).collect(),
+			(51..=138).step_by(29).collect(),
+			0.5,
+		)
 	} else {
 		// zsyl01.f: MAXM = 185, MAXN = 192, VM(2) = 0.05
-		((32..=185).step_by(51).collect(), (51..=192).step_by(47).collect(), 0.05)
+		(
+			(32..=185).step_by(51).collect(),
+			(51..=192).step_by(47).collect(),
+			0.05,
+		)
 	}
 }
 /// the cases of SYL01: J, ISGN, M, N, TRANA, TRANB
@@ -83,8 +107,9 @@ fn lapack_sylvester_planned() -> usize {
 		get35_cplx_planned() + syl01_planned()
 	}
 }
-/// the extension sizes of E2 and E3 (`block_size: 8`, so each exceeds one tile and is not a multiple
-/// of it) and the opening rows of the real 2x2 blocks that straddle the tile boundaries 8 and 16
+/// the extension sizes of E2 and E3 (`block_size: 8`, so each exceeds one tile
+/// and is not a multiple of it) and the opening rows of the real 2x2 blocks
+/// that straddle the tile boundaries 8 and 16
 const EXT_SIZES: [usize; 3] = [17, 24, 40];
 const EXT_BLOCKS: [usize; 2] = [7, 15];
 const EXT_TILE: usize = 8;
@@ -92,7 +117,8 @@ const EXT_TILE: usize = 8;
 fn e2_cases_planned() -> usize {
 	EXT_SIZES.len() * EXT_SIZES.len() * 2 * 2 * 2
 }
-/// E3: E2 with the GET35-style scalings VM1 of A, B and C and VM2 of A's diagonal
+/// E3: E2 with the GET35-style scalings VM1 of A, B and C and VM2 of A's
+/// diagonal
 fn e3_cases_planned() -> usize {
 	e2_cases_planned() * 3 * 3 * 3 * 3
 }
@@ -100,8 +126,8 @@ fn e3_cases_planned() -> usize {
 fn tiled_planned() -> usize {
 	2 * (syl01_cases_planned() + e2_cases_planned() + e3_cases_planned())
 }
-/// the SYL01 cases that tile at the ILAENV block size: `xTRSYL3` falls back to `xTRSYL` when either
-/// matrix has a single tile (dtrsyl3.f:304-306)
+/// the SYL01 cases that tile at the ILAENV block size: `xTRSYL3` falls back to
+/// `xTRSYL` when either matrix has a single tile (dtrsyl3.f:304-306)
 fn syl01_tiles(m: usize, n: usize) -> bool {
 	let nb = tile_size(0, m, n);
 	m > nb && n > nb
@@ -115,12 +141,14 @@ fn parallel_group_len() -> usize {
 		.sum::<usize>();
 	2 * 2 * tiling * 2 * 2 + e2_cases_planned()
 }
-/// L3 runs the group `Par::Seq`, in teams of 2 and of 4, and in a team of 4 again
+/// L3 runs the group `Par::Seq`, in teams of 2 and of 4, and in a team of 4
+/// again
 fn parallel_planned() -> usize {
 	4 * parallel_group_len()
 }
 
-// ---- case generators -------------------------------------------------------------------------
+// ---- case generators
+// -------------------------------------------------------------------------
 
 /// one right-hand side of the kernel
 struct SylCase {
@@ -135,26 +163,29 @@ struct SylCase {
 /// how the SYL01 grid is filled
 #[derive(Copy, Clone, PartialEq)]
 enum Syl01Mode {
-	/// LAPACK's: upper triangular factors with entries up to one, diagonal times VM(J)
+	/// LAPACK's: upper triangular factors with entries up to one, diagonal
+	/// times VM(J)
 	Lapack,
-	/// colmat's extension E1: factors with separated spectra, so that solutions can be compared
+	/// colmat's extension E1: factors with separated spectra, so that solutions
+	/// can be compared
 	Separated,
 }
-/// an upper triangular matrix with entries of modulus up to one (xLATMR with ANORM = 1)
+/// an upper triangular matrix with entries of modulus up to one (xLATMR with
+/// ANORM = 1)
 fn syl01_triangular(n: usize, seed: u64) -> Mat<Scalar> {
-	let t = Mat::from_fn(n, n, |i, j| {
-		if i <= j {
-			noise(seed, i, j)
-		} else {
-			z(0.0)
-		}
-	});
+	let t = Mat::from_fn(
+		n,
+		n,
+		|i, j| {
+			if i <= j { noise(seed, i, j) } else { z(0.0) }
+		},
+	);
 	let top = max_entry(t.as_ref());
 	scaled(t.as_ref(), 1.0 / top)
 }
 fn scale_diagonal(mut t: Mat<Scalar>, vm: Real) -> Mat<Scalar> {
 	for i in 0..t.nrows() {
-		t[(i, i)] = t[(i, i)] * z(vm);
+		t[(i, i)] *= z(vm);
 	}
 	t
 }
@@ -182,11 +213,7 @@ fn syl01_each(mode: Syl01Mode, mut f: impl FnMut(&SylCase)) {
 					let b = match mode {
 						Syl01Mode::Lapack => {
 							let b = syl01_triangular(n, 2000 + n as u64);
-							if complex {
-								scale_diagonal(b, vm)
-							} else {
-								b
-							}
+							if complex { scale_diagonal(b, vm) } else { b }
 						},
 						Syl01Mode::Separated => quasi_tri(
 							n,
@@ -211,7 +238,8 @@ fn syl01_each(mode: Syl01Mode, mut f: impl FnMut(&SylCase)) {
 						for op_b in OPS {
 							f(&SylCase {
 								ctx: format!(
-									"syl01 J={j} {sign:?} {m}x{n} {op_a:?}/{op_b:?}"
+									"syl01 J={j} {sign:?} {m}x{n} \
+									 {op_a:?}/{op_b:?}"
 								),
 								sign,
 								op_a,
@@ -227,8 +255,8 @@ fn syl01_each(mode: Syl01Mode, mut f: impl FnMut(&SylCase)) {
 		}
 	}
 }
-/// the GET35-style scalings of E3: VM1 = (sqrt(smlnum), 1, sqrt(bignum)) of A, B and C, and
-/// VM2 = (1, 1 + 2 eps, 2) of A's diagonal (all four independent)
+/// the GET35-style scalings of E3: VM1 = (sqrt(smlnum), 1, sqrt(bignum)) of A,
+/// B and C, and VM2 = (1, 1 + 2 eps, 2) of A's diagonal (all four independent)
 fn ext_scalings() -> ([Real; 3], [Real; 3]) {
 	let smlnum = syl_smlnum();
 	(
@@ -236,8 +264,9 @@ fn ext_scalings() -> ([Real; 3], [Real; 3]) {
 		[1.0, 1.0 + 2.0 * syl_eps(), 2.0],
 	)
 }
-/// E2 (`scalings == false`) and E3 (`scalings == true`): quasi-triangular (triangular for complex)
-/// factors with separated spectra, real 2x2 blocks at rows (7, 8) and (15, 16)
+/// E2 (`scalings == false`) and E3 (`scalings == true`): quasi-triangular
+/// (triangular for complex) factors with separated spectra, real 2x2 blocks at
+/// rows (7, 8) and (15, 16)
 fn ext_each(scalings: bool, mut f: impl FnMut(&SylCase)) {
 	let (vm1, vm2) = ext_scalings();
 	for &m in &EXT_SIZES {
@@ -264,7 +293,8 @@ fn ext_each(scalings: bool, mut f: impl FnMut(&SylCase)) {
 						if !scalings {
 							f(&SylCase {
 								ctx: format!(
-									"{label} {sign:?} {m}x{n} {op_a:?}/{op_b:?}"
+									"{label} {sign:?} {m}x{n} \
+									 {op_a:?}/{op_b:?}"
 								),
 								sign,
 								op_a,
@@ -285,7 +315,8 @@ fn ext_each(scalings: bool, mut f: impl FnMut(&SylCase)) {
 										);
 										f(&SylCase {
 											ctx: format!(
-												"{label} {sign:?} {m}x{n} {op_a:?}/{op_b:?} \
+												"{label} {sign:?} {m}x{n} \
+												 {op_a:?}/{op_b:?} \
 												 vm1=({ia},{ib},{ic}) vm2={iv}"
 											),
 											sign,
@@ -306,9 +337,11 @@ fn ext_each(scalings: bool, mut f: impl FnMut(&SylCase)) {
 	}
 }
 
-// ---- one kernel call and its checks ----------------------------------------------------------
+// ---- one kernel call and its checks
+// ----------------------------------------------------------
 
-/// the solution and report of one kernel call, counted as one attempted call; `None` if it panicked
+/// the solution and report of one kernel call, counted as one attempted call;
+/// `None` if it panicked
 #[allow(clippy::too_many_arguments)]
 fn kernel_call(
 	run: &mut Run,
@@ -380,10 +413,11 @@ fn get32_one(
 	);
 	run.ratio(&ctx, "dget32", ratio, SYL_THRESH);
 }
-/// `ITVAL( 2, 2, 8 )` of dget32.f, column-major `ITVAL( i, j, k )` at `i + 2 j + 4 k`
+/// `ITVAL( 2, 2, 8 )` of dget32.f, column-major `ITVAL( i, j, k )` at `i + 2 j
+/// + 4 k`
 const GET32_ITVAL: [i32; 32] = [
-	8, 4, 2, 1, 4, 8, 1, 2, 2, 1, 8, 4, 1, 2, 4, 8, 9, 4, 2, 1, 4, 9, 1, 2,
-	2, 1, 9, 4, 1, 2, 4, 9,
+	8, 4, 2, 1, 4, 8, 1, 2, 2, 1, 8, 4, 1, 2, 4, 8, 9, 4, 2, 1, 4, 9, 1, 2, 2,
+	1, 9, 4, 1, 2, 4, 9,
 ];
 fn itval(k: usize, scale: Real) -> Arr2 {
 	let mut t = [[0.0; 2]; 2];
@@ -494,7 +528,8 @@ fn get32_cases(run: &mut Run, ninfo: &mut usize) {
 		}
 	}
 }
-/// one `xTRSYL` call of GET35 and its ratio; the number of calls that set `info`
+/// one `xTRSYL` call of GET35 and its ratio; the number of calls that set
+/// `info`
 #[allow(clippy::too_many_arguments)]
 fn get35_one(
 	run: &mut Run,
@@ -545,22 +580,21 @@ fn get35_real_cases(run: &mut Run, ninfo: &mut usize) {
 	let bignum = 1.0 / smlnum;
 	let vm1 = [smlnum.sqrt(), 1.0, bignum.sqrt()];
 	let vm2 = [1.0, 1.0 + 2.0 * syl_eps(), 2.0];
-	let ival = |i: usize, j: usize, k: usize| GET35_IVAL[i + 6 * j + 36 * k] as Real;
+	let ival =
+		|i: usize, j: usize, k: usize| GET35_IVAL[i + 6 * j + 36 * k] as Real;
 	for (itrana, op_a) in OPS.into_iter().enumerate() {
 		for (itranb, op_b) in OPS.into_iter().enumerate() {
 			for sign in SIGNS {
-				for ima in 0..8 {
+				for (ima, &m) in GET35_IDIM.iter().enumerate() {
 					for imlda1 in 0..3 {
-						for imlda2 in 0..3 {
+						for (imlda2, &vm2v) in vm2.iter().enumerate() {
 							for imloff in 0..2 {
-								for imb in 0..8 {
+								for (imb, &n) in GET35_IDIM.iter().enumerate() {
 									for imldb1 in 0..3 {
-										let m = GET35_IDIM[ima];
-										let n = GET35_IDIM[imb];
 										let a = Mat::from_fn(m, m, |i, j| {
 											let v = ival(i, j, ima);
 											z(if i.abs_diff(j) <= 1 {
-												v * vm1[imlda1] * vm2[imlda2]
+												v * vm1[imlda1] * vm2v
 											} else {
 												v * vm1[imloff]
 											})
@@ -574,11 +608,14 @@ fn get35_real_cases(run: &mut Run, ninfo: &mut usize) {
 											})
 										});
 										let c = Mat::from_fn(m, n, |i, j| {
-											z((((i + 1) * (j + 1)) as Real).sin())
+											z((((i + 1) * (j + 1)) as Real)
+												.sin())
 										});
 										let ctx = format!(
-											"get35 {itrana}{itranb} {sign:?} a{ima} b{imb} \
-											 vm=({imlda1},{imlda2},{imloff},{imldb1})"
+											"get35 {itrana}{itranb} {sign:?} \
+											 a{ima} b{imb} \
+											 vm=({imlda1},{imlda2},{imloff},\
+											 {imldb1})"
 										);
 										get35_one(
 											run, ninfo, &ctx, op_a, op_b, sign,
@@ -612,21 +649,23 @@ fn get35_cplx_cases(run: &mut Run, ninfo: &mut usize) {
 		let btmp = load(rec.b, n, n);
 		let ctmp = load(rec.c, m, n);
 		for imla in 0..3 {
-			for imlad in 0..3 {
+			for (imlad, &vad) in vm2.iter().enumerate() {
 				for imlb in 0..3 {
 					for imlc in 0..3 {
 						for (itrana, op_a) in OPS.into_iter().enumerate() {
 							for (itranb, op_b) in OPS.into_iter().enumerate() {
 								for sign in SIGNS {
-									let mut a = scaled(atmp.as_ref(), vm1[imla]);
+									let mut a =
+										scaled(atmp.as_ref(), vm1[imla]);
 									for i in 0..m {
-										a[(i, i)] = a[(i, i)] * z(vm2[imlad]);
+										a[(i, i)] *= z(vad);
 									}
 									let b = scaled(btmp.as_ref(), vm1[imlb]);
 									let c = scaled(ctmp.as_ref(), vm1[imlc]);
 									let ctx = format!(
-										"zget35 rec{irec} {itrana}{itranb} {sign:?} \
-										 vm=({imla},{imlad},{imlb},{imlc})"
+										"zget35 rec{irec} {itrana}{itranb} \
+										 {sign:?} vm=({imla},{imlad},{imlb},\
+										 {imlc})"
 									);
 									get35_one(
 										run, ninfo, &ctx, op_a, op_b, sign, &a,
@@ -641,7 +680,8 @@ fn get35_cplx_cases(run: &mut Run, ninfo: &mut usize) {
 		}
 	}
 }
-/// one SYL01 case: `xTRSYL` and `xTRSYL3` on the same input; the numbers of calls that set `info`
+/// one SYL01 case: `xTRSYL` and `xTRSYL3` on the same input; the numbers of
+/// calls that set `info`
 fn syl01_one(run: &mut Run, ninfo: &mut [usize; 2], case: &SylCase) {
 	let smlnum = syl_smlnum();
 	let solve = |run: &mut Run, method: TrsylMethod, tag: &str| {
@@ -752,7 +792,8 @@ fn tiled_pair(
 	}
 }
 
-// ---- the tests -------------------------------------------------------------------------------
+// ---- the tests
+// -------------------------------------------------------------------------------
 
 #[test]
 fn lapack_sylvester_checkers() {
@@ -774,11 +815,11 @@ fn lapack_sylvester_checkers() {
 			smlnum,
 		)
 	};
-	// (a) 3 x + 1 x = 8 gives x = 2: exact is accepted, a 64 eps |x| perturbation is not
+	// (a) 3 x + 1 x = 8 gives x = 2: exact is accepted, a 64 eps |x|
+	// perturbation is not
 	crate::assert!(ratio(&exact, 1.0) < 1.0);
-	let perturbed = Mat::<Scalar>::from_fn(1, 1, |_, _| {
-		z(2.0 + 64.0 * syl_eps() * 2.0)
-	});
+	let perturbed =
+		Mat::<Scalar>::from_fn(1, 1, |_, _| z(2.0 + 64.0 * syl_eps() * 2.0));
 	crate::assert!(ratio(&perturbed, 1.0) > SYL_THRESH);
 	// a solution scaled by `scale` solves the scaled system
 	let half = Mat::<Scalar>::from_fn(1, 1, |_, _| z(1.0));
@@ -805,16 +846,30 @@ fn lapack_sylvester_checkers() {
 		)
 	};
 	crate::assert!(get32(2.0, 1.0, 2.0) < 1.0);
-	// a wrong returned norm and `scale > 1` each push the ratio past the threshold
+	// a wrong returned norm and `scale > 1` each push the ratio past the
+	// threshold
 	crate::assert!(get32(2.0, 1.0, 3.0) > SYL_THRESH);
 	crate::assert!(get32(2.0, 2.0, 2.0) > SYL_THRESH);
-	crate::assert!(get32(2.0 * (1.0 + 64.0 * syl_eps()), 1.0, 2.0) > SYL_THRESH);
-	// (c) the fixtures: nine ZGET35 records with the dimensions of zec.in, and the DGET35 tables
+	crate::assert!(
+		get32(2.0 * (1.0 + 64.0 * syl_eps()), 1.0, 2.0) > SYL_THRESH
+	);
+	// (c) the fixtures: nine ZGET35 records with the dimensions of zec.in, and
+	// the DGET35 tables
 	let dims: Vec<(usize, usize)> =
 		GET35_RECORDS.iter().map(|r| (r.m, r.n)).collect();
 	assert_eq!(
 		dims,
-		[(1, 1), (1, 3), (4, 4), (4, 4), (4, 4), (4, 4), (4, 4), (4, 3), (6, 5)]
+		[
+			(1, 1),
+			(1, 3),
+			(4, 4),
+			(4, 4),
+			(4, 4),
+			(4, 4),
+			(4, 4),
+			(4, 3),
+			(6, 5)
+		]
 	);
 	for r in &GET35_RECORDS {
 		assert_eq!(
@@ -843,7 +898,8 @@ fn lapack_sylvester_checkers() {
 		(false, _) => 6_344,
 	};
 	assert_eq!(lapack_sylvester_planned(), total);
-	// the extension counts and the SYL01 generators visit exactly what the counters say
+	// the extension counts and the SYL01 generators visit exactly what the
+	// counters say
 	let mut visited = 0;
 	syl01_each(Syl01Mode::Lapack, |_| visited += 1);
 	assert_eq!(visited, syl01_cases_planned());
@@ -869,10 +925,13 @@ fn lapack_sylvester_cases() {
 		get35_cplx_cases(&mut run, &mut ninfo[1]);
 	}
 	let mut syl = [0usize; 2];
-	syl01_each(Syl01Mode::Lapack, |case| syl01_one(&mut run, &mut syl, case));
+	syl01_each(Syl01Mode::Lapack, |case| {
+		syl01_one(&mut run, &mut syl, case)
+	});
 	// LAPACK counts these (NINFO) and does not fail on them
 	eprintln!(
-		"LAPACK_NINFO family=sylvester dtype={} get32={} get35={} syl01_trsyl={} syl01_trsyl3={}",
+		"LAPACK_NINFO family=sylvester dtype={} get32={} get35={} \
+		 syl01_trsyl={} syl01_trsyl3={}",
 		core::any::type_name::<Scalar>(),
 		ninfo[0],
 		ninfo[1],
@@ -885,20 +944,23 @@ fn lapack_sylvester_cases() {
 #[test]
 #[ignore = "opt-in LAPACK numerical validation (#31)"]
 fn lapack_sylvester_tiled_cases() {
-	// colmat extension (not a LAPACK tester): E1 the SYL01 grid at tile size 8 on factors with
-	// separated spectra, E2 quasi-triangular factors whose 2x2 blocks straddle tile boundaries,
-	// E3 E2 under the scalings of GET35
+	// colmat extension (not a LAPACK tester): E1 the SYL01 grid at tile size 8
+	// on factors with separated spectra, E2 quasi-triangular factors whose 2x2
+	// blocks straddle tile boundaries, E3 E2 under the scalings of GET35
 	let mut run = Run::new("sylvester");
 	syl01_each(Syl01Mode::Separated, |case| {
 		tiled_pair(&mut run, case, EXT_TILE, true)
 	});
 	ext_each(false, |case| tiled_pair(&mut run, case, EXT_TILE, true));
-	// the scalings drive the tile-scale paths (DLARMM, BUF); only the ratios are compared
+	// the scalings drive the tile-scale paths (DLARMM, BUF); only the ratios
+	// are compared
 	ext_each(true, |case| tiled_pair(&mut run, case, EXT_TILE, false));
 	run.finish(tiled_planned());
 }
 
-/// a hash of the bits of a solution and its scale, for bitwise comparisons without keeping the matrix
+/// a hash of the bits of a solution and its scale, for bitwise comparisons
+/// without keeping the matrix
+#[allow(clippy::unnecessary_cast)] // the bits of an `f32` widen to `u64`
 #[cfg(feature = "threadteam")]
 fn digest_of(x: MatRef<'_, Scalar>, scale: Real) -> u64 {
 	let mut h = 0xCBF2_9CE4_8422_2325u64;
@@ -987,9 +1049,10 @@ fn tiled_pass(run: &mut Run, mut par: Par<'_>) -> Vec<PassItem> {
 #[test]
 #[ignore = "opt-in LAPACK numerical validation (#31)"]
 fn lapack_sylvester_parallel() {
-	// colmat extension: `Blocked` under thread teams. The tile partition does not depend on the team,
-	// so results at one width are bitwise reproducible (docs/reproducibility.md), and results at
-	// different widths agree to the precision of the kernel
+	// colmat extension: `Blocked` under thread teams. The tile partition does
+	// not depend on the team, so results at one width are bitwise reproducible
+	// (docs/reproducibility.md), and results at different widths agree to the
+	// precision of the kernel
 	let mut run = Run::new("sylvester");
 	let seq = tiled_pass(&mut run, Par::Seq);
 	let w2 = crate::utils::team::with_team(2, |par| tiled_pass(&mut run, par));
@@ -1023,7 +1086,9 @@ fn lapack_sylvester_parallel() {
 			if let (Some(xs), Some(xt)) = (&s.1.x, &t.1.x) {
 				run.require(
 					ctx,
-					&format!("{label} differs from Par::Seq beyond the tolerance"),
+					&format!(
+						"{label} differs from Par::Seq beyond the tolerance"
+					),
 					close_to(
 						unscaled(xt.as_ref(), t.0.scale).as_ref(),
 						unscaled(xs.as_ref(), s.0.scale).as_ref(),
