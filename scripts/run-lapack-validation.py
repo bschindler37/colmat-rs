@@ -41,9 +41,10 @@ def classify(name):
     # Non-LAPACK correctness tests in the dtype-parameterized `lu` test module.
     # They are ordinary library tests, not LAPACK case suites, and run in the
     # normal test jobs; the nightly selects the LAPACK families only. The
-    # bit-identity contract is x86_64-only: off x86_64 the parallel product is
-    # the `gemm` crate, and the parallel/sequential bits differ (seen at n=129,
-    # width=4 on macOS arm64). The lead-in covers the later
+    # aarch64 lane runs the `parallel_path_is_bit_identical*` tests in a step of
+    # their own (#326): they assert the permutation and a ratio bound against
+    # `Par::Seq` and bit identity on a repeat at a fixed width (#150), which
+    # hold on every platform. The lead-in covers the later
     # `parallel_path_is_bit_identical_with_one_column_per_member` and both
     # look-ahead tests (#239); neither is a numerical case record.
     if leaf.startswith((
