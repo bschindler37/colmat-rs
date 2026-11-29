@@ -24,6 +24,8 @@ use linalg::evd::schur::SchurParams;
 pub(crate) mod laln2;
 pub(crate) mod larmm;
 pub(crate) mod lasy2;
+#[cfg(test)]
+mod tests;
 
 /// error of [`sylvester`] and [`continuous_lyapunov`]
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
