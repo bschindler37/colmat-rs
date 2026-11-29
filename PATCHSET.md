@@ -42,6 +42,16 @@ upstream `faer`.
   `svd` contract is unchanged.
   [Design and verification scope](docs/worklogs/2026-11-17-polar.md).
 
+- **TODO** (red-test stage): Sylvester and continuous Lyapunov solvers,
+  `linalg::evd::{sylvester, continuous_lyapunov}` (Bartels-Stewart; real input
+  uses the real Schur form; exact `*_scratch`, `Par::Seq`/`Par::Team`) on the
+  kernels `sylvester_from_schur_{real,cplx}`, ports of LAPACK 3.12.0 `?TRSYL`
+  and `?TRSYL3` (f32/f64/c32/c64)
+  ([#325](https://github.com/tensor4all/colmat-rs/issues/325)). The public
+  signatures are `todo!()` stubs and the tests are red; the implementation
+  follows after the signatures and `SylvesterError` are signed off. The private
+  `lasy2`/`lasy2_12_21` and `solve_sylvester_single_block` stay untouched.
+
 - EXPERIMENT: `bidiagonal_dqds` and its scratch query expose the existing real
   dqds operation with immutable off-diagonal input and error rollback
   (AtelierArith/Colmat.jl#306). Existing numerical kernels and dispatch are
