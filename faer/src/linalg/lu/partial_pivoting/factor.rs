@@ -1636,9 +1636,30 @@ mod tests {
 			lu_in_place(LU.as_mut(), perm, perm_inv, par, stack, params);
 		(LU, perm.to_vec(), info.transposition_count)
 	}
+	/// `||a - b||_1 / (||b||_1 * n * eps)` of two `n x n` factors, given `|a - b|` and `|b|` entry
+	/// by entry: the LAPACK test ratio of `difference_ratio` in `linalg/tests/lapack_support.rs`.
+	fn lu_difference_ratio(
+		n: usize,
+		diff: impl Fn(usize, usize) -> f64,
+		mag: impl Fn(usize, usize) -> f64,
+	) -> f64 {
+		let norm_one = |f: &dyn Fn(usize, usize) -> f64| {
+			(0..n)
+				.map(|j| (0..n).map(|i| f(i, j)).sum::<f64>())
+				.fold(0.0, f64::max)
+		};
+		norm_one(&diff) / norm_one(&mag) / (n as f64 * f64::EPSILON)
+	}
+	/// Bound on [`lu_difference_ratio`] between the team and the sequential factor: LAPACK's usual
+	/// threshold of 30, as `SEQ_RATIO_BOUND` in `lu::tests::par_identity`.
+	const THREADED_RATIO_BOUND: f64 = 30.0;
 	/// The two products at a recursion level take `Par::Seq` while the trailing update's work is
 	/// below the floor, instead of the caller's hint. That is a choice of how to schedule the
-	/// same arithmetic, so both sides of the floor have to return the same factorization: `96`,
+	/// same arithmetic, so both sides of the floor have to return the same permutation and
+	/// transposition count, and factors that differ only by rounding: within
+	/// [`THREADED_RATIO_BOUND`], not bit for bit or entry by entry (tensor4all/colmat-rs#150
+	/// promises bits only at a fixed thread count; on aarch64 the f64 n = 512 factor differs from
+	/// the sequential one by 6.6e-12 ~ 1.06 * n * eps * max|LU|, #326). `96`,
 	/// `128` and `192` are below `128 * 128` `f64` elements at the top level, `256` and `512`
 	/// above it, and every level in between halves down through it. A `c64` element is four real
 	/// MACs, so the same floor is reached at a quarter of the area -- `128` is below it and `256`
@@ -1646,10 +1667,6 @@ mod tests {
 	#[test]
 	fn threaded_lu_matches_the_sequential_one() {
 		let rng = &mut StdRng::seed_from_u64(0);
-		let approx_eq = CwiseMat(ApproxEq {
-			abs_tol: 1e-12,
-			rel_tol: 1e-12,
-		});
 		for n in [96, 128, 192, 256, 512] {
 			let A = CwiseMatDistribution {
 				nrows: n,
@@ -1660,7 +1677,15 @@ mod tests {
 			let (seq, perm_seq, trans_seq) = factor_lu(&A, Par::Seq);
 			let (par, perm_par, trans_par) =
 				crate::team::with_team(4, |par| factor_lu(&A, par));
-			assert!(seq.as_ref() ~ par.as_ref());
+			let ratio = lu_difference_ratio(
+				n,
+				|i, j| (seq[(i, j)] - par[(i, j)]).abs(),
+				|i, j| seq[(i, j)].abs(),
+			);
+			assert!(
+				ratio < THREADED_RATIO_BOUND,
+				"f64 n={n}: ratio {ratio} >= {THREADED_RATIO_BOUND}"
+			);
 			assert!(perm_seq == perm_par);
 			assert!(trans_seq == trans_par);
 		}
@@ -1683,12 +1708,15 @@ mod tests {
 			let (seq, perm_seq, trans_seq) = factor_lu_c64(&A, Par::Seq);
 			let (par, perm_par, trans_par) =
 				crate::team::with_team(4, |par| factor_lu_c64(&A, par));
-			for j in 0..n {
-				for i in 0..n {
-					let diff = (seq[(i, j)] - par[(i, j)]).abs();
-					assert!(diff <= 1e-10, "({i}, {j}) differs by {diff:e}");
-				}
-			}
+			let ratio = lu_difference_ratio(
+				n,
+				|i, j| (seq[(i, j)] - par[(i, j)]).abs(),
+				|i, j| seq[(i, j)].abs(),
+			);
+			assert!(
+				ratio < THREADED_RATIO_BOUND,
+				"c64 n={n}: ratio {ratio} >= {THREADED_RATIO_BOUND}"
+			);
 			assert!(perm_seq == perm_par);
 			assert!(trans_seq == trans_par);
 		}
