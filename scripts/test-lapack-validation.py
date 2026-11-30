@@ -22,6 +22,12 @@ class Runner(unittest.TestCase):
     def test_classification_and_empty_selection(self):
         self.assertEqual(v.classify('linalg::evd::lapack::f64::lapack_schur_cases'), 'schur')
         self.assertEqual(v.classify('linalg::evd::lapack::f64::lapack_schur_reorder_cases'), 'schur_reorder')
+        # the Sylvester family (#325): case, tiled-extension and parallel records, and the checkers
+        # test, which like the other families' checkers is a member of the family
+        self.assertEqual(v.classify('linalg::evd::lapack::f64::lapack_sylvester_cases'), 'sylvester')
+        self.assertEqual(v.classify('linalg::evd::lapack::c32::lapack_sylvester_tiled_cases'), 'sylvester')
+        self.assertEqual(v.classify('linalg::evd::lapack::f32::lapack_sylvester_parallel'), 'sylvester')
+        self.assertEqual(v.classify('linalg::evd::lapack::c64::lapack_sylvester_checkers'), 'sylvester')
         self.assertEqual(v.classify('linalg::qr::lapack::c64::lapack_qr_reflector_checkers'), 'qr')
         # the transposed QR family keeps its own name and does not fall into `qr`
         self.assertEqual(v.classify('linalg::lq::lapack::f64::lapack_lq_cases'), 'lq')

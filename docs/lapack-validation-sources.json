@@ -593,6 +593,156 @@
       "path": "EIG/dget54.f",
       "sha": "5ea5933102de82fc1cba01d3698d1570f0f9d67d",
       "lines": 246
+    },
+    {
+      "path": "SRC/strsyl.f",
+      "sha": "e1f90d2c99c745e452f15ffbdf835c1089b82e6f",
+      "lines": 999
+    },
+    {
+      "path": "SRC/dtrsyl.f",
+      "sha": "ea1fd4f19a3c8bb4f7cdfc07cb0a27e24b105eb9",
+      "lines": 999
+    },
+    {
+      "path": "SRC/ctrsyl.f",
+      "sha": "7a2243ee9bb838fd8e7a73795bfe4533e04b8ee0",
+      "lines": 451
+    },
+    {
+      "path": "SRC/ztrsyl.f",
+      "sha": "27e21dd9d6e7541813037712576d9b6144054581",
+      "lines": 451
+    },
+    {
+      "path": "SRC/strsyl3.f",
+      "sha": "38b3294149bddd4b739f3167e8d132a795d8a59b",
+      "lines": 1260
+    },
+    {
+      "path": "SRC/dtrsyl3.f",
+      "sha": "f0805e584f28285aa28ef11f2bf43baa987d0bac",
+      "lines": 1262
+    },
+    {
+      "path": "SRC/ctrsyl3.f",
+      "sha": "0538a36e4dea9dd73ed202fc1b93893e266a4505",
+      "lines": 1156
+    },
+    {
+      "path": "SRC/ztrsyl3.f",
+      "sha": "648e4d1d6c440b5941c76bd1df8f210e01cff6bb",
+      "lines": 1156
+    },
+    {
+      "path": "SRC/slasy2.f",
+      "sha": "2a458ba70b0df1434859f205ec0b50d6a031bf16",
+      "lines": 479
+    },
+    {
+      "path": "SRC/dlasy2.f",
+      "sha": "18245202cc41dfcfd7c01c15a98c725b60b39f37",
+      "lines": 479
+    },
+    {
+      "path": "SRC/dlaln2.f",
+      "sha": "b21819b056b852cbfdd60db5998bfa3bf51f1415",
+      "lines": 608
+    },
+    {
+      "path": "SRC/slarmm.f",
+      "sha": "643dd674873374da413c6389f19a7b7ffa5e8f2a",
+      "lines": 99
+    },
+    {
+      "path": "SRC/dlarmm.f",
+      "sha": "c360420092896d735987cacf1c3613785df94a47",
+      "lines": 99
+    },
+    {
+      "path": "SRC/dladiv.f",
+      "sha": "4265618fed925370132c10bd44c3c47be9a90aa9",
+      "lines": 251
+    },
+    {
+      "path": "SRC/ilaenv.f",
+      "sha": "f985e05b849aa2dc666e71e0a541b9b29da62715",
+      "lines": 762
+    },
+    {
+      "path": "EIG/ssyl01.f",
+      "sha": "fda30a3c0e74f91072561a012523f8e9d74253da",
+      "lines": 311
+    },
+    {
+      "path": "EIG/dsyl01.f",
+      "sha": "0ea481382271b188c830a8b438161bf175776453",
+      "lines": 311
+    },
+    {
+      "path": "EIG/csyl01.f",
+      "sha": "8a3cd1ae5dc6bd92af406c984488912e59667283",
+      "lines": 317
+    },
+    {
+      "path": "EIG/zsyl01.f",
+      "sha": "5d26d494cfeefec73a8000043c7a91b5671e1c01",
+      "lines": 317
+    },
+    {
+      "path": "EIG/sget35.f",
+      "sha": "46c8b699f91bbb86c6a259e18192acf1ed724967",
+      "lines": 253
+    },
+    {
+      "path": "EIG/dget35.f",
+      "sha": "a7908fca2403c15160e436e742a91eaddc8f9876",
+      "lines": 253
+    },
+    {
+      "path": "EIG/cget35.f",
+      "sha": "4f03ab9eeef646375ae0305563baa15658b12ff5",
+      "lines": 244
+    },
+    {
+      "path": "EIG/zget35.f",
+      "sha": "5da48bcb0fb5159e3fe37da6b606941548588c3f",
+      "lines": 244
+    },
+    {
+      "path": "EIG/sget32.f",
+      "sha": "7a0efd0827039c2e16d178d73b9daf6519af535e",
+      "lines": 428
+    },
+    {
+      "path": "EIG/dget32.f",
+      "sha": "faf1773bbd45c9b17bc6a6578127cbb9b20f9d43",
+      "lines": 428
+    },
+    {
+      "path": "EIG/schkec.f",
+      "sha": "59abb246648e58b23611b70f3d3131468035872b",
+      "lines": 256
+    },
+    {
+      "path": "EIG/dchkec.f",
+      "sha": "c4451a627abe899aeb84ce395d95b44345c487d1",
+      "lines": 256
+    },
+    {
+      "path": "EIG/cchkec.f",
+      "sha": "c892b0a54a3edf08295e88d4f4b0cba5ea76732f",
+      "lines": 196
+    },
+    {
+      "path": "EIG/zchkec.f",
+      "sha": "62a76d357472bc4f00c5650327253244f493967c",
+      "lines": 196
+    },
+    {
+      "path": "MATGEN/dlatmr.f",
+      "sha": "efb016b91ee7050b06cc0cafe45a540201b2362d",
+      "lines": 1224
     }
   ]
 }

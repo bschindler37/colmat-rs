@@ -17,6 +17,7 @@ mod balance;
 pub mod hessenberg;
 #[doc(hidden)]
 pub mod schur;
+mod sylvester;
 /// self-adjoint tridiagonalization
 pub mod tridiag;
 pub(crate) mod tridiag_evd;
@@ -30,6 +31,12 @@ pub use balance::{
 use hessenberg::HessenbergParams;
 use linalg::matmul::triangular::BlockStructure;
 pub use schur::SchurParams;
+pub use sylvester::{
+	SylvesterError, SylvesterOp, SylvesterParams, SylvesterSign, TrsylMethod,
+	TrsylParams, TrsylReport, continuous_lyapunov, continuous_lyapunov_scratch,
+	sylvester, sylvester_from_schur_cplx, sylvester_from_schur_real,
+	sylvester_from_schur_scratch, sylvester_scratch,
+};
 use tridiag::TridiagParams;
 /// eigendecomposition error
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
