@@ -804,3 +804,69 @@ fn u14_non_finite_input_does_not_panic() {
 		}
 	}
 }
+
+#[test]
+fn u18_blocked_scratch_is_empty_exactly_when_lapack_falls_back() {
+	// `?TRSYL3` hands a problem with one tile along either dimension (counted
+	// before the 2x2 shift) to `?TRSYL` without touching its workspace
+	// (`dtrsyl3.f:304-306`), so the query reserves nothing there (#327 review)
+	for block_size in [0, 8] {
+		let p = trsyl_params(TrsylMethod::Blocked, block_size);
+		for (m, n) in [(1, 1), (5, 300), (300, 5), (8, 8)] {
+			crate::assert!(Ord::min(m, n) <= tile_size(block_size, m, n));
+			let req =
+				sylvester_from_schur_scratch::<Scalar>(m, n, ParShape::Seq, p);
+			crate::assert!(
+				req == StackReq::EMPTY,
+				"block_size {block_size}, {m}x{n}: {req:?}"
+			);
+		}
+		let (m, n) = (200, 150);
+		crate::assert!(Ord::min(m, n) > tile_size(block_size, m, n));
+		let req =
+			sylvester_from_schur_scratch::<Scalar>(m, n, ParShape::Seq, p);
+		crate::assert!(
+			req != StackReq::EMPTY,
+			"block_size {block_size}, {m}x{n}"
+		);
+	}
+	// the 2x2 shift itself can leave a single tile: a block at rows 7..9 moves
+	// the boundary at 8 to 9 = m. That path runs the blocked loop, so it keeps
+	// its reservation, and the exact query must still suffice (`run_kernel`
+	// sizes the buffer from it; an overrun panics)
+	let (m, n) = (9, 17);
+	let p = trsyl_params(TrsylMethod::Blocked, 8);
+	crate::assert!(
+		sylvester_from_schur_scratch::<Scalar>(m, n, ParShape::Seq, p)
+			!= StackReq::EMPTY
+	);
+	let a = quasi_tri(m, 181, &[7], false, offdiag(m));
+	let b = quasi_tri(n, 182, &[3], false, offdiag(n));
+	let c = rhs(m, n, 183);
+	for op_a in OPS {
+		for op_b in OPS {
+			let (x, r) = run_kernel(
+				op_a,
+				op_b,
+				SylvesterSign::Plus,
+				a.as_ref(),
+				b.as_ref(),
+				c.as_ref(),
+				Par::Seq,
+				p,
+			);
+			let rho = residual_ratio(
+				op_a,
+				op_b,
+				SylvesterSign::Plus,
+				a.as_ref(),
+				b.as_ref(),
+				x.as_ref(),
+				c.as_ref(),
+				r.scale,
+				syl_smlnum(),
+			);
+			crate::assert!(rho < SYL_THRESH, "{op_a:?} {op_b:?}: rho = {rho}");
+		}
+	}
+}

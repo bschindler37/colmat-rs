@@ -67,13 +67,20 @@ fn tile_counts<T: ComplexField>(
 	(nb, Ord::max(1, m.div_ceil(nb)), Ord::max(1, n.div_ceil(nb)))
 }
 
-/// the workspace of [`trsyl3`]: the tile boundaries, and `SWORK`
+/// the workspace of [`trsyl3`]: the tile boundaries, and `SWORK`. Empty when
+/// either dimension has one tile before the `2 x 2` shift: [`trsyl3`] then
+/// hands the problem to the unblocked solver without touching the stack. The
+/// shift itself can still reduce a dimension to one tile, but that path runs
+/// the blocked loop, so it keeps the reservation.
 pub(super) fn trsyl3_scratch<T: ComplexField>(
 	m: usize,
 	n: usize,
 	block_size: usize,
 ) -> StackReq {
 	let (_, nba, nbb) = tile_counts::<T>(m, n, block_size);
+	if m == 0 || n == 0 || Ord::min(nba, nbb) == 1 {
+		return StackReq::EMPTY;
+	}
 	StackReq::all_of(&[
 		StackReq::new::<usize>(nba + nbb + 2),
 		temp_mat_scratch::<T::Real>(Ord::max(nba, nbb), nba + 2 * nbb),
