@@ -222,7 +222,7 @@ fn u3_diagonal_problems_are_entrywise_divisions() {
 
 #[test]
 fn u4_op_and_sign_duality() {
-	// op(A) X + s X op(B) = C  <=>  op(B)^H Y + s Y op(A)^H = C^H with Y = X^H
+	// op(A) X + s X op(B) = C  <=>  op(B)^H Y + s Y op(A)^H = s C^H with Y = X^H
 	let (m, n) = (19, 13);
 	for sign in SIGNS {
 		let neg = sign == SylvesterSign::Minus;
@@ -230,6 +230,12 @@ fn u4_op_and_sign_duality() {
 		let b = quasi_tri(n, 12, &blocks_for(n), neg, offdiag(n));
 		let c = rhs(m, n, 13);
 		let ch = adjoint(c.as_ref());
+		// the right-hand side of the dual system is `s C^H`
+		let ch = if neg {
+			Mat::from_fn(n, m, |i, j| -ch[(i, j)])
+		} else {
+			ch
+		};
 		for (label, p) in paths() {
 			for op_a in OPS {
 				for op_b in OPS {
@@ -527,7 +533,7 @@ fn u8_subnormal_coefficients_stay_finite() {
 						x.as_ref(),
 						c.as_ref(),
 						r.scale,
-						syl_smlnum(),
+						smlnum_of(m, n),
 					);
 					crate::assert!(rho < SYL_THRESH, "{ctx}: rho = {rho}");
 				}
