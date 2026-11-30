@@ -20,9 +20,11 @@ reference algorithms validated against LAPACK's own testers; no performance clai
 - **One generic body per concern.** `trsyl_real.rs` and `trsyl_cplx.rs` share one body for the
   four `(TRANA, TRANB)` branches (traversal order plus the two sums) instead of LAPACK's four
   copies; `trsyl3.rs` is one body for `dtrsyl3.f` and `ztrsyl3.f`, parametrised by the diagonal
-  tile solver. The tile loop is sequential and the partition depends only on
-  `(m, n, block_size)`; parallelism is inside `matmul` only, so a fixed team width is bitwise
-  reproducible.
+  tile solver. The tile loop is sequential. The partition depends on `(m, n, block_size)` and,
+  for real input, on the stored subdiagonal pattern `A(l+1, l)`/`B(l+1, l)`: a boundary that
+  would split a `2 x 2` block moves by one row (`partition` in `trsyl3.rs`). It never depends on
+  `par`. Parallelism is inside `matmul` only, so a fixed team width is bitwise reproducible.
+  (#327 review: the earlier text said "depends only on `(m, n, block_size)`".)
 - **`DLASY2` and `DLALN2`** are new ports (full `DLASY2`; `DLALN2` restricted to `na = 2,
   nw = 1, wi = 0`, the only case `?TRSYL` uses). They are separate from `real_schur.rs`'s
   `lasy2`/`lasy2_12_21`, which are untouched, as is `solve_sylvester_single_block`

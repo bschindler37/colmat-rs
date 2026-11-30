@@ -504,7 +504,8 @@ fn schur_form_scratch<T: ComplexField>(
 		return StackReq::EMPTY;
 	}
 	let bs = householder_block_size::<T>(n);
-	let householder = temp_mat_scratch::<T>(bs, n);
+	// `schur_form` takes the `bs x (n - 1)` block of the `n - 1` reflectors
+	let householder = temp_mat_scratch::<T>(bs, n - 1);
 	let apply = linalg::householder::apply_block_householder_sequence_on_the_right_in_place_scratch::<T>(n - 1, bs, n - 1);
 	StackReq::any_of(&[
 		householder.and(
