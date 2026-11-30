@@ -24,6 +24,7 @@ use linalg::evd::schur::SchurParams;
 pub(crate) mod laln2;
 pub(crate) mod larmm;
 pub(crate) mod lasy2;
+mod trsyl_cplx;
 mod trsyl_real;
 #[cfg(test)]
 mod tests;
@@ -267,8 +268,16 @@ pub fn sylvester_from_schur_cplx<T: ComplexField>(
 	stack: &mut MemStack,
 	params: Spec<TrsylParams, T>,
 ) -> TrsylReport<T::Real> {
-	let _ = (op_a, op_b, sign, A, B, C, par, stack, params);
-	todo!("colmat-rs#325")
+	let _ = (par, stack, params);
+	// the blocked solver is wired in with `?TRSYL3`
+	trsyl_cplx::trsyl_cplx(
+		op_a == SylvesterOp::Adjoint,
+		op_b == SylvesterOp::Adjoint,
+		sign,
+		A,
+		B,
+		C,
+	)
 }
 
 /// computes the size and alignment of the workspace required by [`sylvester`] for `A` of shape

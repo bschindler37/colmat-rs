@@ -665,7 +665,7 @@ fn shifted_2x2_scale<T: RealField>(bnorm: T, pivot_min: T) -> T {
 // `Div` squares the denominator, which underflows to zero for `|c + i d|`
 // below about `sqrt(min_positive)` and overflows above `sqrt(max_positive)`, so
 // a finite quotient came out as `0/0 = NaN` or `inf` (tensor4all/faer#370).
-fn ladiv<T: RealField>(a: &T, b: &T, c: &T, d: &T) -> (T, T) {
+pub(crate) fn ladiv<T: RealField>(a: &T, b: &T, c: &T, d: &T) -> (T, T) {
 	fn ladiv2<T: RealField>(a: &T, b: &T, c: &T, d: &T, r: &T, t: &T) -> T {
 		if *r != zero() {
 			let br = b * r;
