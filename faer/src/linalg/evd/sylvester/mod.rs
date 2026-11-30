@@ -474,13 +474,10 @@ pub fn continuous_lyapunov<T: ComplexField>(
 
 /// `a + i b`
 pub(super) fn from_parts<T: ComplexField>(re: T::Real, im: T::Real) -> T {
-	let z = core::mem::ManuallyDrop::new(Complex { re, im });
-	core::assert!(
-		core::mem::size_of::<Complex<T::Real>>() == core::mem::size_of::<T>()
-	);
-	// SAFETY: a `ComplexField` that is not real is `Complex<T::Real>` (or its
-	// conjugating wrapper, with the same layout); the sizes are checked above
-	unsafe { core::mem::transmute_copy(&*z) }
+	// SAFETY: `coerce` asserts that `Complex<T::Real>` and `T` are the same type
+	// (and panics otherwise), so this is an identity conversion. The complex
+	// paths only run for `T = Complex<T::Real>` (`c32`, `c64`).
+	unsafe { crate::hacks::coerce::<Complex<T::Real>, T>(Complex { re, im }) }
 }
 
 /// `x / s` for a real `s`, componentwise (no squared denominator, so no
