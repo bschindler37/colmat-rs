@@ -17,20 +17,9 @@
 // LAPACK.BSD`, which ships with the crate (see `NOTICE`).
 //! complex `?TRSYL`: solves $\mathrm{op}(A) X \pm X \mathrm{op}(B) =
 //! \mathrm{scale} \cdot C$ for upper triangular `A` and `B`.
-use super::{SylvesterSign, TrsylReport};
+use super::{SylvesterSign, TrsylReport, from_parts};
 use crate::internal_prelude::*;
 use linalg::gevd::ladiv;
-
-/// `a + i b`
-fn from_parts<T: ComplexField>(re: T::Real, im: T::Real) -> T {
-	let z = core::mem::ManuallyDrop::new(Complex { re, im });
-	core::assert!(
-		core::mem::size_of::<Complex<T::Real>>() == core::mem::size_of::<T>()
-	);
-	// SAFETY: a `ComplexField` that is not real is `Complex<T::Real>` (or its
-	// conjugating wrapper, with the same layout); the sizes are checked above
-	unsafe { core::mem::transmute_copy(&*z) }
-}
 
 /// `x / y` with LAPACK's `ZLADIV`
 fn zladiv<T: ComplexField>(x: &T, y: &T) -> T {
