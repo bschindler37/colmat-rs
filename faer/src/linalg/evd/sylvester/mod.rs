@@ -24,6 +24,7 @@ use linalg::evd::schur::SchurParams;
 pub(crate) mod laln2;
 pub(crate) mod larmm;
 pub(crate) mod lasy2;
+mod trsyl_real;
 #[cfg(test)]
 mod tests;
 
@@ -155,7 +156,7 @@ pub fn sylvester_from_schur_scratch<T: ComplexField>(
 	params: Spec<TrsylParams, T>,
 ) -> StackReq {
 	let _ = (m, n, par, params);
-	todo!("colmat-rs#325")
+	StackReq::EMPTY
 }
 
 /// solves $\mathrm{op}(A) X \pm X \mathrm{op}(B) = \mathrm{scale} \cdot C$ for upper
@@ -208,8 +209,16 @@ pub fn sylvester_from_schur_real<T: RealField>(
 	stack: &mut MemStack,
 	params: Spec<TrsylParams, T>,
 ) -> TrsylReport<T> {
-	let _ = (op_a, op_b, sign, A, B, C, par, stack, params);
-	todo!("colmat-rs#325")
+	let _ = (par, stack, params);
+	// the blocked solver is wired in with `?TRSYL3`
+	trsyl_real::trsyl_real(
+		op_a == SylvesterOp::Adjoint,
+		op_b == SylvesterOp::Adjoint,
+		sign,
+		A,
+		B,
+		C,
+	)
 }
 
 /// complex version of [`sylvester_from_schur_real`]: `A` and `B` are upper triangular (entries
