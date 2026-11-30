@@ -42,15 +42,20 @@ upstream `faer`.
   `svd` contract is unchanged.
   [Design and verification scope](docs/worklogs/2026-11-17-polar.md).
 
-- **TODO** (red-test stage): Sylvester and continuous Lyapunov solvers,
+- EXPERIMENT: Sylvester and continuous Lyapunov solvers,
   `linalg::evd::{sylvester, continuous_lyapunov}` (Bartels-Stewart; real input
-  uses the real Schur form; exact `*_scratch`, `Par::Seq`/`Par::Team`) on the
-  kernels `sylvester_from_schur_{real,cplx}`, ports of LAPACK 3.12.0 `?TRSYL`
-  and `?TRSYL3` (f32/f64/c32/c64)
-  ([#325](https://github.com/tensor4all/colmat-rs/issues/325)). The public
-  signatures are `todo!()` stubs and the tests are red; the implementation
-  follows after the signatures and `SylvesterError` are signed off. The private
-  `lasy2`/`lasy2_12_21` and `solve_sylvester_single_block` stay untouched.
+  uses the real Schur form; exact `*_scratch`, `Par::Seq`/`Par::Team`, no
+  allocation per call) on the kernels `sylvester_from_schur_{real,cplx}`, ports
+  of LAPACK 3.12.0 `?TRSYL` and `?TRSYL3` (f32/f64/c32/c64)
+  ([#325](https://github.com/tensor4all/colmat-rs/issues/325),
+  [#327](https://github.com/tensor4all/colmat-rs/pull/327)). Evidence: the
+  `sylvester` LAPACK validation family (S/D/C/ZSYL01, S/D/C/ZGET35, S/DGET32 and
+  colmat's tiled and thread-team extensions), the unit and public-contract tests.
+  `Auto` runs `?TRSYL3` for every size (`blocked_threshold = 0`, LAPACK's own
+  behaviour) until a benchmark campaign measures the crossover; no performance
+  claim. The private `lasy2`/`lasy2_12_21` and `solve_sylvester_single_block` stay
+  untouched.
+  [Decisions and verification scope](docs/worklogs/2026-11-30-sylvester-trsyl-325.md).
 
 - EXPERIMENT: `bidiagonal_dqds` and its scratch query expose the existing real
   dqds operation with immutable off-diagonal input and error rollback
