@@ -1,16 +1,19 @@
 // Copyright (c) tensor4all contributors
 // SPDX-License-Identifier: MIT
 //
-// Provenance (tensor4all/colmat-rs#325): Rust translation of LAPACK 3.12.0 `SRC/dlasy2.f` (and
-// `slasy2.f`), as shipped in OpenBLAS 791b02a1a00c996b66a894f6df93421c53b62d80
-// (`lapack-netlib/SRC`). The arithmetic is identical to Reference-LAPACK 3.12.1 `6ec7f2bc`
-// (verified by diff; only a doc-group comment differs). Material changes: none in the arithmetic
-// (`DLAMCH('P')` and `DLAMCH('S')` are `eps` and `min_positive`; `isgn` is the enum
-// `SylvesterSign`). It is a separate port from the private `lasy2` and `lasy2_12_21` of
-// `schur::real_schur`, which stay untouched. LAPACK's copyright notice and license terms are in
-// `faer/COPYING.LAPACK.BSD`, which ships with the crate (see `NOTICE`).
-//! full DLASY2: solves $\mathrm{op}(T_L) X + \mathrm{isgn} \cdot X \mathrm{op}(T_R) = \mathrm{scale}
-//! \cdot B$ for $1 \times 1$ or $2 \times 2$ real $T_L$ and $T_R$.
+// Provenance (tensor4all/colmat-rs#325): Rust translation of LAPACK 3.12.0
+// `SRC/dlasy2.f` (and `slasy2.f`), as shipped in OpenBLAS
+// 791b02a1a00c996b66a894f6df93421c53b62d80 (`lapack-netlib/SRC`). The
+// arithmetic is identical to Reference-LAPACK 3.12.1 `6ec7f2bc` (verified by
+// diff; only a doc-group comment differs). Material changes: none in the
+// arithmetic (`DLAMCH('P')` and `DLAMCH('S')` are `eps` and `min_positive`;
+// `isgn` is the enum `SylvesterSign`). It is a separate port from the private
+// `lasy2` and `lasy2_12_21` of `schur::real_schur`, which stay untouched.
+// LAPACK's copyright notice and license terms are in `faer/COPYING.LAPACK.BSD`,
+// which ships with the crate (see `NOTICE`).
+//! full DLASY2: solves $\mathrm{op}(T_L) X + \mathrm{isgn} \cdot X
+//! \mathrm{op}(T_R) = \mathrm{scale} \cdot B$ for $1 \times 1$ or $2 \times 2$
+//! real $T_L$ and $T_R$.
 use super::SylvesterSign;
 use crate::internal_prelude::*;
 
@@ -25,8 +28,8 @@ pub(crate) struct Lasy2<T> {
 	pub perturbed: bool,
 }
 
-/// DLASY2 for `n1, n2 in {1, 2}`: `tl` is `n1 x n1`, `tr` is `n2 x n2`, `b` and the output `x`
-/// are `n1 x n2`; `ltranl` / `ltranr` transpose `tl` / `tr`.
+/// DLASY2 for `n1, n2 in {1, 2}`: `tl` is `n1 x n1`, `tr` is `n2 x n2`, `b` and
+/// the output `x` are `n1 x n2`; `ltranl` / `ltranr` transpose `tl` / `tr`.
 #[allow(clippy::too_many_arguments)] // LAPACK argument list, kept flat
 pub(crate) fn lasy2<T: RealField>(
 	ltranl: bool,
@@ -91,7 +94,8 @@ pub(crate) fn lasy2<T: RealField>(
 	if n1 + n2 == 3 {
 		// 1 by 2 or 2 by 1, a 2 by 2 system solved by complete pivoting
 		let (smin, tmp, mut btmp) = if n1 == 1 {
-			// TL11 * [X11 X12] + ISGN * [X11 X12] * op[TR11 TR12; TR21 TR22] = [B11 B12]
+			// TL11 * [X11 X12] + ISGN * [X11 X12] * op[TR11 TR12; TR21 TR22] =
+			// [B11 B12]
 			let smin = (&eps
 				* tl[(0, 0)]
 					.abs()
@@ -116,7 +120,8 @@ pub(crate) fn lasy2<T: RealField>(
 				[b[(0, 0)].copy(), b[(0, 1)].copy()],
 			)
 		} else {
-			// op[TL11 TL12; TL21 TL22] * [X11; X21] + ISGN * [X11; X21] * TR11 = [B11; B21]
+			// op[TL11 TL12; TL21 TL22] * [X11; X21] + ISGN * [X11; X21] * TR11
+			// = [B11; B21]
 			let smin = (&eps
 				* tr[(0, 0)]
 					.abs()
@@ -141,7 +146,8 @@ pub(crate) fn lasy2<T: RealField>(
 				[b[(0, 0)].copy(), b[(1, 0)].copy()],
 			)
 		};
-		// solve the 2 by 2 system using complete pivoting; pivots below SMIN are set to SMIN
+		// solve the 2 by 2 system using complete pivoting; pivots below SMIN
+		// are set to SMIN
 		let mut ipiv = 0;
 		for i in 1..4 {
 			if tmp[i].abs() > tmp[ipiv].abs() {
@@ -198,8 +204,8 @@ pub(crate) fn lasy2<T: RealField>(
 		};
 	}
 
-	// 2 by 2: solve the equivalent 4 by 4 system using complete pivoting; pivots below SMIN are
-	// set to SMIN
+	// 2 by 2: solve the equivalent 4 by 4 system using complete pivoting;
+	// pivots below SMIN are set to SMIN
 	let mut smin = tr[(0, 0)]
 		.abs()
 		.fmax(tr[(0, 1)].abs())
@@ -307,7 +313,8 @@ pub(crate) fn lasy2<T: RealField>(
 			tmp[k] = &tmp[k] - (&temp * &t16[k][j]) * &tmp[j];
 		}
 	}
-	// LAPACK: DO 130 I = 1, 3 swaps TMP(4-I) with TMP(JPIV(4-I)), i.e. the 0-based indices 2, 1, 0
+	// LAPACK: DO 130 I = 1, 3 swaps TMP(4-I) with TMP(JPIV(4-I)), i.e. the
+	// 0-based indices 2, 1, 0
 	for i in (0..3).rev() {
 		if jpiv[i] != i {
 			tmp.swap(i, jpiv[i]);

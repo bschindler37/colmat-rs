@@ -1,19 +1,22 @@
 // Copyright (c) tensor4all contributors
 // SPDX-License-Identifier: MIT
 //
-// Provenance (tensor4all/colmat-rs#325): Rust translation of LAPACK 3.12.0 `SRC/ztrsyl.f` (and
-// `ctrsyl.f`), as shipped in OpenBLAS 791b02a1a00c996b66a894f6df93421c53b62d80
-// (`lapack-netlib/SRC`). The arithmetic is identical to Reference-LAPACK 3.12.1 `6ec7f2bc`
-// (verified by diff; only the no-op `DLABAD` call and line wrapping differ, and `DLABAD` is
-// dropped). Material changes: the four `(TRANA, TRANB)` branches share one body, parametrized by
-// the traversal order and by the effective entries `op(A)(k, p)` and `op(B)(q, l)` (conjugated
-// transposes for `'C'`), which gives LAPACK's `ZDOTU` / `ZDOTC` sums and its `DCONJG` terms;
-// `SMIN` is computed from the upper triangle of `A` and `B` only (`ZLANGE` would read the strictly
-// lower triangle); `ZLADIV` is `gevd::ladiv`, the port of `DLADIV`; the `ZDOT*` sums are scalar
-// loops; the error codes of `INFO < 0` are panics. LAPACK's copyright notice and license terms
-// are in `faer/COPYING.LAPACK.BSD`, which ships with the crate (see `NOTICE`).
-//! complex `?TRSYL`: solves $\mathrm{op}(A) X \pm X \mathrm{op}(B) = \mathrm{scale} \cdot C$ for
-//! upper triangular `A` and `B`.
+// Provenance (tensor4all/colmat-rs#325): Rust translation of LAPACK 3.12.0
+// `SRC/ztrsyl.f` (and `ctrsyl.f`), as shipped in OpenBLAS
+// 791b02a1a00c996b66a894f6df93421c53b62d80 (`lapack-netlib/SRC`). The
+// arithmetic is identical to Reference-LAPACK 3.12.1 `6ec7f2bc` (verified by
+// diff; only the no-op `DLABAD` call and line wrapping differ, and `DLABAD` is
+// dropped). Material changes: the four `(TRANA, TRANB)` branches share one
+// body, parametrized by the traversal order and by the effective entries
+// `op(A)(k, p)` and `op(B)(q, l)` (conjugated transposes for `'C'`), which
+// gives LAPACK's `ZDOTU` / `ZDOTC` sums and its `DCONJG` terms;
+// `SMIN` is computed from the upper triangle of `A` and `B` only (`ZLANGE`
+// would read the strictly lower triangle); `ZLADIV` is `gevd::ladiv`, the port
+// of `DLADIV`; the `ZDOT*` sums are scalar loops; the error codes of `INFO < 0`
+// are panics. LAPACK's copyright notice and license terms are in `faer/COPYING.
+// LAPACK.BSD`, which ships with the crate (see `NOTICE`).
+//! complex `?TRSYL`: solves $\mathrm{op}(A) X \pm X \mathrm{op}(B) =
+//! \mathrm{scale} \cdot C$ for upper triangular `A` and `B`.
 use super::{SylvesterSign, TrsylReport};
 use crate::internal_prelude::*;
 use linalg::gevd::ladiv;
@@ -24,8 +27,8 @@ fn from_parts<T: ComplexField>(re: T::Real, im: T::Real) -> T {
 	core::assert!(
 		core::mem::size_of::<Complex<T::Real>>() == core::mem::size_of::<T>()
 	);
-	// SAFETY: a `ComplexField` that is not real is `Complex<T::Real>` (or its conjugating
-	// wrapper, with the same layout); the sizes are checked above
+	// SAFETY: a `ComplexField` that is not real is `Complex<T::Real>` (or its
+	// conjugating wrapper, with the same layout); the sizes are checked above
 	unsafe { core::mem::transmute_copy(&*z) }
 }
 
@@ -68,8 +71,8 @@ fn op_entry<T: ComplexField>(
 	}
 }
 
-/// complex `xTRSYL`: `a` (`m x m`) and `b` (`n x n`) are upper triangular, `trans_a` and
-/// `trans_b` select `'C'`; `c` is overwritten by `X`
+/// complex `xTRSYL`: `a` (`m x m`) and `b` (`n x n`) are upper triangular,
+/// `trans_a` and `trans_b` select `'C'`; `c` is overwritten by `X`
 pub(super) fn trsyl_cplx<T: ComplexField>(
 	trans_a: bool,
 	trans_b: bool,
@@ -105,7 +108,8 @@ pub(super) fn trsyl_cplx<T: ComplexField>(
 		SylvesterSign::Minus => -&one,
 	};
 
-	// `L` runs forward unless `op(B)` is transposed, `K` forward when `op(A)` is transposed
+	// `L` runs forward unless `op(B)` is transposed, `K` forward when `op(A)`
+	// is transposed
 	for l in 0..n {
 		let l = if trans_b { n - 1 - l } else { l };
 		for k in 0..m {

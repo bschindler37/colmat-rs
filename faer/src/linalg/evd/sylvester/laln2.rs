@@ -1,17 +1,19 @@
 // Copyright (c) tensor4all contributors
 // SPDX-License-Identifier: MIT
 //
-// Provenance (tensor4all/colmat-rs#325): Rust translation of LAPACK 3.12.0 `SRC/dlaln2.f` as
-// shipped in OpenBLAS 791b02a1a00c996b66a894f6df93421c53b62d80 (`lapack-netlib/SRC`). The
-// arithmetic is identical to Reference-LAPACK 3.12.1 `6ec7f2bc` (verified by diff; only the no-op
-// `DLABAD` call differs, and it is dropped). Material changes: restricted to the real `2 x 2`
-// system (`na = 2`, `nw = 1`, the branch at `dlaln2.f:372`) with `ca = d1 = d2 = 1` and `wi = 0`,
-// which is the only case `?TRSYL` uses; the `1 x 1` branch and the complex-shift branches are not
-// ported. LAPACK's copyright notice and license terms are in `faer/COPYING.LAPACK.BSD`, which ships
-// with the crate (see `NOTICE`).
-//! DLALN2 restricted to `na = 2`, `nw = 1`, `wi = 0`, `ca = d1 = d2 = 1`: solves
-//! $(\mathrm{op}(A) - w I) x = \mathrm{scale} \cdot b$ for a $2 \times 2$ real $A$ and a real
-//! shift $w$, perturbing near-singular pivots to `smin`.
+// Provenance (tensor4all/colmat-rs#325): Rust translation of LAPACK 3.12.0
+// `SRC/dlaln2.f` as shipped in OpenBLAS
+// 791b02a1a00c996b66a894f6df93421c53b62d80 (`lapack-netlib/SRC`). The
+// arithmetic is identical to Reference-LAPACK 3.12.1 `6ec7f2bc` (verified by
+// diff; only the no-op `DLABAD` call differs, and it is dropped). Material
+// changes: restricted to the real `2 x 2` system (`na = 2`, `nw = 1`, the
+// branch at `dlaln2.f:372`) with `ca = d1 = d2 = 1` and `wi = 0`, which is the
+// only case `?TRSYL` uses; the `1 x 1` branch and the complex-shift branches
+// are not ported. LAPACK's copyright notice and license terms are in
+// `faer/COPYING.LAPACK.BSD`, which ships with the crate (see `NOTICE`).
+//! DLALN2 restricted to `na = 2`, `nw = 1`, `wi = 0`, `ca = d1 = d2 = 1`:
+//! solves $(\mathrm{op}(A) - w I) x = \mathrm{scale} \cdot b$ for a $2 \times
+//! 2$ real $A$ and a real shift $w$, perturbing near-singular pivots to `smin`.
 use crate::internal_prelude::*;
 
 /// result of [`laln2_2x1`]
@@ -27,8 +29,8 @@ pub(crate) struct Laln2<T> {
 	pub perturbed: bool,
 }
 
-/// restricted DLALN2: `a` is `2 x 2`, `ltrans` solves with its transpose, `wr` is the real
-/// shift, `b` the right-hand side
+/// restricted DLALN2: `a` is `2 x 2`, `ltrans` solves with its transpose, `wr`
+/// is the real shift, `b` the right-hand side
 pub(crate) fn laln2_2x1<T: RealField>(
 	ltrans: bool,
 	smin: T,
