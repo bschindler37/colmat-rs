@@ -31,6 +31,7 @@ pub(crate) struct Lasy2<T> {
 /// DLASY2 for `n1, n2 in {1, 2}`: `tl` is `n1 x n1`, `tr` is `n2 x n2`, `b` and
 /// the output `x` are `n1 x n2`; `ltranl` / `ltranr` transpose `tl` / `tr`.
 #[allow(clippy::too_many_arguments)] // LAPACK argument list, kept flat
+#[allow(clippy::needless_range_loop)] // the 4 x 4 elimination keeps LAPACK's index loops
 pub(crate) fn lasy2<T: RealField>(
 	ltranl: bool,
 	ltranr: bool,

@@ -51,9 +51,9 @@ pub(super) fn tile_size<T: ComplexField>(
 	}
 	let k = Ord::min(m, n);
 	let nb = if T::IS_REAL {
-		Ord::min(Ord::max(48, k * 16 / 100), 240)
+		(k * 16 / 100).clamp(48, 240)
 	} else {
-		Ord::min(Ord::max(24, k * 8 / 100), 80)
+		(k * 8 / 100).clamp(24, 80)
 	};
 	Ord::max(nb, 8)
 }

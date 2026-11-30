@@ -148,10 +148,10 @@ impl<T: ComplexField> Auto<T> for SylvesterParams {
 /// ```
 /// use colmat::linalg::evd::sylvester_from_schur_scratch;
 /// let req = sylvester_from_schur_scratch::<f64>(
-/// 	4,
-/// 	3,
-/// 	colmat::ParShape::Seq,
-/// 	Default::default(),
+///     4,
+///     3,
+///     colmat::ParShape::Seq,
+///     Default::default(),
 /// );
 /// let _buffer = dyn_stack::MemBuffer::new(req);
 /// ```
@@ -199,21 +199,21 @@ fn use_blocked(params: &TrsylParams, m: usize, n: usize) -> bool {
 /// let b = mat![[1.0f64]];
 /// let mut c = mat![[6.0f64]];
 /// let mut mem = MemBuffer::new(sylvester_from_schur_scratch::<f64>(
-/// 	1,
-/// 	1,
-/// 	colmat::ParShape::Seq,
-/// 	Default::default(),
+///     1,
+///     1,
+///     colmat::ParShape::Seq,
+///     Default::default(),
 /// ));
 /// let report = sylvester_from_schur_real(
-/// 	SylvesterOp::Identity,
-/// 	SylvesterOp::Identity,
-/// 	SylvesterSign::Plus,
-/// 	a.as_ref(),
-/// 	b.as_ref(),
-/// 	c.as_mut(),
-/// 	Par::Seq,
-/// 	MemStack::new(&mut mem),
-/// 	Default::default(),
+///     SylvesterOp::Identity,
+///     SylvesterOp::Identity,
+///     SylvesterSign::Plus,
+///     a.as_ref(),
+///     b.as_ref(),
+///     c.as_mut(),
+///     Par::Seq,
+///     MemStack::new(&mut mem),
+///     Default::default(),
 /// );
 /// assert_eq!(report.scale, 1.0);
 /// assert_eq!(c[(0, 0)], 2.0);
@@ -264,21 +264,21 @@ pub fn sylvester_from_schur_real<T: RealField>(
 /// let b = mat![[c64::new(1.0, 0.0)]];
 /// let mut c = mat![[c64::new(6.0, 0.0)]];
 /// let mut mem = MemBuffer::new(sylvester_from_schur_scratch::<c64>(
-/// 	1,
-/// 	1,
-/// 	colmat::ParShape::Seq,
-/// 	Default::default(),
+///     1,
+///     1,
+///     colmat::ParShape::Seq,
+///     Default::default(),
 /// ));
 /// let report = sylvester_from_schur_cplx(
-/// 	SylvesterOp::Identity,
-/// 	SylvesterOp::Identity,
-/// 	SylvesterSign::Plus,
-/// 	a.as_ref(),
-/// 	b.as_ref(),
-/// 	c.as_mut(),
-/// 	Par::Seq,
-/// 	MemStack::new(&mut mem),
-/// 	Default::default(),
+///     SylvesterOp::Identity,
+///     SylvesterOp::Identity,
+///     SylvesterSign::Plus,
+///     a.as_ref(),
+///     b.as_ref(),
+///     c.as_mut(),
+///     Par::Seq,
+///     MemStack::new(&mut mem),
+///     Default::default(),
 /// );
 /// assert_eq!(report.scale, 1.0);
 /// assert_eq!(c[(0, 0)], c64::new(2.0, 0.0));
@@ -322,10 +322,10 @@ pub fn sylvester_from_schur_cplx<T: ComplexField>(
 /// ```
 /// use colmat::linalg::evd::sylvester_scratch;
 /// let req = sylvester_scratch::<f64>(
-/// 	4,
-/// 	3,
-/// 	colmat::ParShape::Seq,
-/// 	Default::default(),
+///     4,
+///     3,
+///     colmat::ParShape::Seq,
+///     Default::default(),
 /// );
 /// let _buffer = dyn_stack::MemBuffer::new(req);
 /// ```
@@ -367,19 +367,19 @@ pub fn sylvester_scratch<T: ComplexField>(
 /// let c = mat![[1.0f64], [2.0]];
 /// let mut x = Mat::<f64>::zeros(2, 1);
 /// let mut mem = MemBuffer::new(sylvester_scratch::<f64>(
-/// 	2,
-/// 	1,
-/// 	colmat::ParShape::Seq,
-/// 	Default::default(),
+///     2,
+///     1,
+///     colmat::ParShape::Seq,
+///     Default::default(),
 /// ));
 /// sylvester(
-/// 	a.as_ref(),
-/// 	b.as_ref(),
-/// 	c.as_ref(),
-/// 	x.as_mut(),
-/// 	Par::Seq,
-/// 	MemStack::new(&mut mem),
-/// 	Default::default(),
+///     a.as_ref(),
+///     b.as_ref(),
+///     c.as_ref(),
+///     x.as_mut(),
+///     Par::Seq,
+///     MemStack::new(&mut mem),
+///     Default::default(),
 /// )
 /// .unwrap();
 /// assert!((&a * &x + &x * &b - &c).norm_l2() < 1e-14);
@@ -403,9 +403,9 @@ pub fn sylvester<T: ComplexField>(
 /// ```
 /// use colmat::linalg::evd::continuous_lyapunov_scratch;
 /// let req = continuous_lyapunov_scratch::<f64>(
-/// 	4,
-/// 	colmat::ParShape::Seq,
-/// 	Default::default(),
+///     4,
+///     colmat::ParShape::Seq,
+///     Default::default(),
 /// );
 /// let _buffer = dyn_stack::MemBuffer::new(req);
 /// ```
@@ -446,17 +446,17 @@ pub fn continuous_lyapunov_scratch<T: ComplexField>(
 /// let q = mat![[-1.0f64]];
 /// let mut x = Mat::<f64>::zeros(1, 1);
 /// let mut mem = MemBuffer::new(continuous_lyapunov_scratch::<f64>(
-/// 	1,
-/// 	colmat::ParShape::Seq,
-/// 	Default::default(),
+///     1,
+///     colmat::ParShape::Seq,
+///     Default::default(),
 /// ));
 /// continuous_lyapunov(
-/// 	a.as_ref(),
-/// 	q.as_ref(),
-/// 	x.as_mut(),
-/// 	Par::Seq,
-/// 	MemStack::new(&mut mem),
-/// 	Default::default(),
+///     a.as_ref(),
+///     q.as_ref(),
+///     x.as_mut(),
+///     Par::Seq,
+///     MemStack::new(&mut mem),
+///     Default::default(),
 /// )
 /// .unwrap();
 /// assert!((x[(0, 0)] - 0.5).abs() < 1e-15);
