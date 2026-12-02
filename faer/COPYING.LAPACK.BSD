@@ -1,4 +1,5 @@
 ported algorithms:
+- general banded LU and solves (src/linalg/lu/banded; LAPACK ?GBTF2, ?GBTRS and GBT01/02)
 - jacobi/givens rotations
 - llt with full pivoting
 - column pivoting qr (partial)

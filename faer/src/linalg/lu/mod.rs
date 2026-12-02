@@ -1,5 +1,6 @@
 //! low level implementation of the various $LU$ decompositions
 use crate::internal_prelude::*;
+pub mod banded;
 pub mod full_pivoting;
 pub mod partial_pivoting;
 

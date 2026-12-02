@@ -103,6 +103,47 @@ fn parallel_regions_allocate_nothing() {
 	use colmat::linalg::lu::full_pivoting::factor as flu;
 	for width in [4usize, 8, 70] {
 		colmat::team::with_team(width, |mut par: Par<'_>| {
+			if width == 4 {
+				use colmat::linalg::lu::banded;
+				let (n, nrhs) = (100, 8);
+				let original =
+					Mat::from_fn(
+						4,
+						n,
+						|i, _| if i == 2 { 4.0f64 } else { 1.0 },
+					);
+				let mut band = original.clone();
+				let mut pivots = vec![0; n];
+				let b = sample(n, nrhs, 351);
+				let mut rhs = b.clone();
+				let mut factor_mem =
+					MemBuffer::new(banded::lu_in_place_scratch());
+				let mut solve_mem =
+					MemBuffer::new(banded::solve_in_place_scratch());
+				let (allocations, parallel) = counted(|| {
+					band.copy_from(&original);
+					rhs.copy_from(&b);
+					let lu = banded::lu_in_place(
+						band.as_mut(),
+						1,
+						1,
+						&mut pivots,
+						par.reborrow(),
+						MemStack::new(&mut factor_mem),
+					)
+					.unwrap();
+					lu.solve_in_place(
+						rhs.as_mut(),
+						par.reborrow(),
+						MemStack::new(&mut solve_mem),
+					);
+				});
+				assert_eq!(allocations, 0, "banded LU or solve allocated");
+				assert!(
+					parallel > 0,
+					"banded solve did not dispatch to the held team"
+				);
+			}
 			// Identity-seeded thin Q on a held team: output and scratch are reused.
 			if width <= 8 {
 				use colmat::linalg::qr::no_pivoting::{factor, unitary};
