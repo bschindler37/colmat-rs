@@ -15,6 +15,13 @@ upstream `faer`.
 
 ## Pending public API extension
 
+- EXPERIMENT: general banded LU with partial pivoting and reusable solves,
+  `linalg::lu::banded` ([#351](https://github.com/tensor4all/colmat-rs/issues/351), PR 1).
+  LAPACK packed storage for a square band, a typed singular-pivot error, and
+  independent right-hand sides on the caller's team. Covers f32/f64/c32/c64.
+  Evidence is the `banded_lu` LAPACK validation family and public contract
+  tests. [Design and verification](docs/worklogs/2026-12-02-banded-lu-351.md).
+
 - EXPERIMENT: packed QL and RQ factorizations, `linalg::ql::no_pivoting` and
   `linalg::rq::no_pivoting` (`_in_place` kernel, the QR/LQ scratch query for the
   same shape, `Par`,

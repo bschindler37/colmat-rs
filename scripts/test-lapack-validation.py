@@ -19,6 +19,12 @@ class Runner(unittest.TestCase):
     def test_qz_reorder_selection(self):
         self.assertEqual(v.classify("linalg::gevd::reorder::lapack::f64::lapack_qz_reorder_range"), "qz_reorder")
 
+    def test_banded_lu_selection(self):
+        for suffix in ('cases', 'parallel'):
+            name = 'linalg::lu::banded::lapack::c64::lapack_banded_lu_' + suffix
+            self.assertEqual(v.classify(name), 'banded_lu')
+            self.assertEqual(v.expected_records({'svd': [], 'banded_lu': [name]}), 1)
+
     def test_classification_and_empty_selection(self):
         self.assertEqual(v.classify('linalg::evd::lapack::f64::lapack_schur_cases'), 'schur')
         self.assertEqual(v.classify('linalg::evd::lapack::f64::lapack_schur_reorder_cases'), 'schur_reorder')

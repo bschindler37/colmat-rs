@@ -7,6 +7,7 @@ The Rust package is `colmat`, imported as `faer`. These are mathematical mapping
 | `DGETRF(M, N, A, LDA, IPIV, INFO)` | `a.partial_piv_lu(par)`, or `linalg::lu::partial_pivoting::factor::lu_in_place` for packed factors and caller scratch |
 | `DGETRS('N', N, NRHS, A, LDA, IPIV, B, LDB, INFO)` | Import `linalg::solvers::Solve`; use `lu.solve(&b, par)` or the low level `solve::solve_in_place` with factors and a `PermRef` |
 | `DGETRS('T', ...)` | `lu.solve_transpose(&b, par)`; the low level module also provides `solve_transpose_in_place` |
+| `DGBTRF(N, N, KL, KU, AB, LDAB, IPIV, INFO)`, `DGBTRS('N', ...)` | `linalg::lu::banded::lu_in_place`, then `BandedLuRef::solve_in_place` for one or more RHS blocks. Preserve the `KL` fill rows in `AB`. The pivot buffer holds zero-based row swaps. |
 | `DSYEVD('V', 'L', ...)` | `a.self_adjoint_eigen(Side::Lower, par)?`; `U()` holds eigenvectors and `S().column_vector()` holds ascending eigenvalues |
 | `DSYEVD('N', 'U', ...)` | `a.self_adjoint_eigenvalues(Side::Upper, par)?` |
 | `DSYGV(1, 'V', 'L', N, A, LDA, B, LDB, W, WORK, LWORK, INFO)` | `a.self_adjoint_generalized_eigen(&b, par)?` for self-adjoint `a` and positive definite self-adjoint `b`; `U()` holds the $B$-orthonormal eigenvectors and `values()` the ascending eigenvalues |
