@@ -178,16 +178,18 @@ fn zeros_frees_exactly_the_allocation_it_made() {
 		}
 	}
 	assert!(offsets.len() >= 16 && plain >= 1);
-	// glibc serves the 4096 x 4096 matrices with `mmap` and returns the block
-	// 16 bytes past a page boundary, so their pointers sit 48 bytes into the
-	// allocation: the frees above did go through realigned pointers (heap
-	// blocks land at any multiple of 16, including 0)
+	// whether the pointer had to move depends on where the allocator puts the
+	// block. glibc serves the 4096 x 4096 matrices with `mmap` and returns the
+	// block 16 bytes past a page boundary, so there the pointers sit 48 bytes
+	// into the allocation and the frees above went through realigned pointers.
+	// other allocators may return 64-byte aligned blocks (macOS page-aligns
+	// large ones), where the offset is 0; the exact-free check above holds
+	// either way
 	if cfg!(all(target_os = "linux", target_env = "gnu")) {
 		assert!(
 			offsets[..4].iter().all(|&offset| offset == 48),
 			"{offsets:?}"
 		);
 	}
-	assert!(offsets.iter().any(|&offset| offset != 0), "{offsets:?}");
 	assert!(MISMATCHES.load(SeqCst) == 0);
 }
