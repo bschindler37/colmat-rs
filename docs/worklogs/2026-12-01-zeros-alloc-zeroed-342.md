@@ -22,17 +22,24 @@
   frees `ptr - alloc_offset` with the stored layout. Every other allocation
   keeps `alloc` at the full alignment and an offset of 0, so the cost for them
   is one `usize` per matrix and a subtraction of zero in `Drop`.
+- The over-allocation is taken only for buffers of at least 128 KiB
+  (`ZEROED_OVERALLOC_MIN_BYTES`, glibc's default mmap threshold). A smaller
+  buffer comes from the allocator's heap, where `calloc` writes the zeros anyway,
+  so the extra bytes would buy nothing (a 1 x 1 `f64` zero matrix would take 120
+  bytes instead of 64); it uses `alloc_zeroed` at the full alignment, which on
+  the default allocator is the allocation plus zero fill main already did. The
+  cost above the threshold is at most 56 bytes in 128 KiB. glibc raises its mmap
+  threshold up to 32 MiB after freeing mmapped chunks, so buffers between
+  128 KiB and that may still come from the heap; they keep the over-allocation,
+  which is harmless there.
 - Rejected: plain `alloc_zeroed` at the 64-byte alignment. It is lazy under
   mimalloc or jemalloc as the global allocator, but with the default allocator
   it writes every byte, which is what #307 already did.
 - Rejected: lowering the alignment of zeroed matrices to 16. Kernels and the
   row padding assume the alignment `align_for` gives.
-- Open: the over-allocation applies to every zeroed matrix and every global
-  allocator. A 1 x 1 `f64` zero matrix takes 120 bytes instead of 64, and under
-  mimalloc or jemalloc, whose aligned `alloc_zeroed` is already lazy, the extra
-  bytes buy nothing. Taking the over-allocated path only above a size threshold
-  (a page, or glibc's 128 KiB mmap threshold) would remove that; it is left to
-  the maintainers.
+- Under mimalloc or jemalloc, whose aligned `alloc_zeroed` is already lazy, the
+  over-allocation above the threshold buys nothing either; it is kept because
+  the crate cannot tell which global allocator is linked.
 - Behaviour change: the page faults that `Mat::zeros` used to take up front,
   on the calling thread, now happen at the first write to each page. For a
   matrix filled by a parallel kernel (a product into `zeros`, a factorization on
@@ -41,8 +48,19 @@
 
 ## Verification conclusions and constraints
 
+- `faer/tests/zeros_dealloc_layout.rs` (every target, its own process): a
+  global allocator wrapping `System` records every allocation of 16 KiB or more
+  and checks that each is freed with exactly the pointer and layout it was
+  allocated with; a mismatched free is counted and leaked instead of passed on.
+  For f32/f64/c32/c64 at shapes on both sides of the 128 KiB threshold it checks
+  the path taken (small alignment with the pointer aligned up, or a plain
+  allocation at 64), then drop, `into_shape`, `truncate`/regrow and `reserve`.
+  On glibc the 4096 x 4096 matrices sit 48 bytes into their allocation, so the
+  frees go through a realigned pointer. With the `alloc_offset` subtraction
+  removed from `Drop`, the test fails.
 - `faer/tests/zeros_lazy_pages.rs` (Linux only, its own process): on this
-  branch a 128 MiB `Mat::<f64>::zeros` raises `VmRSS` by under 4 MiB, then
+  branch `Mat::<f64>::zeros(4096, 4096)` raises `VmRSS` by under 4 MiB before
+  any write (the issue's observable). Then a 128 MiB `Mat::<f64>::zeros`
   writing a lower-trapezoidal half (column `j`, rows `j * m / n..m`) makes
   resident exactly the pages that hold it (within 4 MiB), and writing the rest
   makes the whole 128 MiB resident. The columns span 16 base pages (8192 x 2048
@@ -71,7 +89,11 @@
 - `test_zeros_storage` (f32/f64/c32/c64, shapes with zero, one and padded
   dimensions) checks the alignment, the zero padding, and every path that frees
   or moves the buffer: drop, `into_shape`, `truncate` then regrowth inside the
-  capacity, and `reserve` into a plain allocation. It passed under Miri on an
+  capacity, and `reserve` into a plain allocation. It includes a buffer just
+  below and just above the 128 KiB threshold and asserts which path each took
+  (the stored layout's alignment and size); those two read only sampled
+  entries, since an element-by-element pass over 128 KiB took more than 17 CPU
+  minutes under Miri. It passed under Miri on an
   x86_64 host; it is not added to `scripts/miri-colmat-tests.txt`, whose entries
   must have passed on aarch64.
 - Not verified: other global allocators, non-glibc targets, and Windows, where

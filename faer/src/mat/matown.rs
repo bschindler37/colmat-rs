@@ -55,13 +55,23 @@ impl<I: Iterator> Drop for DropIter<I> {
 	}
 }
 extern crate alloc;
+/// alignment of an over-allocated zeroed buffer (see
+/// `RawMatUnit::try_with_capacity`); `align_of::<usize>()` is at most std's
+/// `MIN_ALIGN` on every target
+const ZEROED_BASE_ALIGN: usize = core::mem::align_of::<usize>();
+/// smallest zeroed buffer, in bytes, that is over-allocated to reach `calloc`.
+/// below it the memory comes from the allocator's heap, not from fresh pages
+/// (128 KiB is glibc's default mmap threshold), so `calloc` writes the zeros
+/// anyway and the extra `align - ZEROED_BASE_ALIGN` bytes would buy nothing;
+/// such buffers use `alloc_zeroed` at the full alignment instead
+const ZEROED_OVERALLOC_MIN_BYTES: usize = 128 * 1024;
 struct RawMatUnit<T> {
 	ptr: NonNull<T>,
 	row_capacity: usize,
 	col_capacity: usize,
 	// the allocation starts `alloc_offset` bytes before `ptr` and has the size
-	// and alignment of `layout`; the offset is nonzero only for a zeroed buffer
-	// that was over-allocated to keep `calloc`, see `try_with_capacity`
+	// and alignment of `layout`; the offset is nonzero only for a large zeroed
+	// buffer that was over-allocated to keep `calloc`, see `try_with_capacity`
 	layout: StackReq,
 	alloc_offset: usize,
 	__marker: PhantomData<T>,
@@ -97,15 +107,15 @@ impl<T> RawMatUnit<T> {
 			.checked_mul(row_capacity)
 			.and_then(|size| size.checked_mul(col_capacity))
 			.ok_or(TryReserveError::CapacityOverflow)?;
-		// alignment of the zeroed allocation below; `align_of::<usize>()` is at
-		// most std's `MIN_ALIGN` on every target
-		const ZEROED_BASE_ALIGN: usize = core::mem::align_of::<usize>();
 		let layout;
 		let mut alloc_offset = 0;
 		let ptr = if size == 0 {
 			layout = StackReq::empty();
 			core::ptr::null_mut::<u8>().wrapping_add(align)
-		} else if zeroed && align > ZEROED_BASE_ALIGN {
+		} else if zeroed
+			&& align > ZEROED_BASE_ALIGN
+			&& size >= ZEROED_OVERALLOC_MIN_BYTES
+		{
 			// std's `System::alloc_zeroed` calls `calloc`, which hands out fresh
 			// zero pages for a large size without writing them, only when the
 			// alignment is at most `MIN_ALIGN` (16 on x86_64 and aarch64);
@@ -1960,6 +1970,30 @@ mod tests {
 		let align = super::align_for(size, core::mem::align_of::<T>(), false);
 		let zero = T::zero_impl();
 		let one = T::one_impl();
+		let min = super::ZEROED_OVERALLOC_MIN_BYTES;
+		// which allocation `Mat::zeros` made for a buffer of `buffer` bytes: a
+		// large one at a small alignment with the pointer aligned up inside it,
+		// a small one plain at the full alignment
+		let check_path = |a: &Mat<T>, buffer: usize| {
+			let raw = &a.0.raw;
+			if buffer >= min {
+				assert!(raw.layout.align_bytes() == super::ZEROED_BASE_ALIGN);
+				assert!(
+					raw.layout.size_bytes()
+						== buffer + align - super::ZEROED_BASE_ALIGN
+				);
+				assert!(raw.alloc_offset <= align - super::ZEROED_BASE_ALIGN);
+			} else if buffer > 0 {
+				assert!(raw.layout.align_bytes() == align);
+				assert!(raw.layout.size_bytes() == buffer);
+				assert!(raw.alloc_offset == 0);
+			}
+			// either way the pointer has the alignment of the other
+			// constructors
+			assert!(a.as_ptr().addr().is_multiple_of(align));
+		};
+
+		// small shapes, checked element by element
 		for (m, n) in [
 			(0, 0),
 			(0, 5),
@@ -1971,16 +2005,13 @@ mod tests {
 			(17, 9),
 			(65, 2),
 		] {
-			// the pointer was aligned up inside a larger allocation: it keeps
-			// the alignment of the other constructors, and the row padding is
-			// zero as well
 			let a = Mat::<T>::zeros(m, n);
-			assert!(a.as_ptr().addr() % align == 0);
+			let buffer = a.row_capacity() * n * size;
+			assert!(buffer < min);
+			check_path(&a, buffer);
+			// the row padding is zero as well
 			let bytes = unsafe {
-				core::slice::from_raw_parts(
-					a.as_ptr() as *const u8,
-					a.row_capacity() * n * size,
-				)
+				core::slice::from_raw_parts(a.as_ptr() as *const u8, buffer)
 			};
 			assert!(bytes.iter().all(|&b| b == 0));
 			drop(a);
@@ -2020,10 +2051,37 @@ mod tests {
 				}
 			}
 		}
+
+		// three columns whose buffer is just below and just above the
+		// threshold (row padding adds at most `align / size - 1` rows). these
+		// are large, so only sampled entries are read (Miri is slow per
+		// element); every path that frees or moves the buffer still runs, and
+		// `faer/tests/zeros_dealloc_layout.rs` checks each free natively
+		let below = min / (3 * size) - align / size;
+		let above = min.div_ceil(3 * size) + 1;
+		for (m, large) in [(below, false), (above, true)] {
+			let n = 3;
+			let a = Mat::<T>::zeros(m, n);
+			let buffer = a.row_capacity() * n * size;
+			assert!((buffer >= min) == large);
+			check_path(&a, buffer);
+			assert!(a[(0, 0)] == zero && a[(m - 1, n - 1)] == zero);
+			assert!(a[(m / 2, 1)] == zero);
+			drop(a);
+
+			let b = Mat::<T>::zeros(m, n).into_shape(m, n);
+			drop(b);
+
+			let mut d = Mat::<T>::zeros(m, n);
+			d.reserve(m + 3, n + 1);
+			assert!(d.shape() == (m, n));
+			assert!(d[(0, 0)] == zero && d[(m - 1, n - 1)] == zero);
+			drop(d);
+		}
 	}
 	#[test]
 	fn test_zeros_storage() {
-		// tensor4all/colmat-rs#342: the native scalars' zeros come from an
+		// tensor4all/colmat-rs#342: the native scalars' large zeros come from an
 		// over-allocated `alloc_zeroed` buffer; Miri checks that every path that
 		// frees it passes the allocation's own pointer and layout
 		check_zeros_storage::<f32>();

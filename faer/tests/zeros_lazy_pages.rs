@@ -54,6 +54,20 @@ fn zeros_pages_become_resident_only_when_written() {
 	// slack for whatever else the process touches between two readings
 	const SLACK: usize = 4 * MIB;
 	let size = core::mem::size_of::<f64>();
+
+	// the issue's observable: a 4096 x 4096 `f64` zero matrix (128 MiB) before
+	// any write. `alloc` followed by a zero fill makes all of it resident
+	let before = vm_rss_bytes();
+	let square = Mat::<f64>::zeros(4096, 4096);
+	let zeros = vm_rss_bytes().saturating_sub(before);
+	assert!(
+		zeros < SLACK,
+		"Mat::zeros(4096, 4096) raised VmRSS by {} KiB before any write",
+		zeros / 1024,
+	);
+	drop(square);
+
+	// then which pages become resident as a matrix is written
 	// a 128 MiB matrix whose columns span 16 pages, so that page rounding at
 	// the ends of the written part of a column stays small for any base page
 	// size: 8192 x 2048 with 4 KiB pages, 131072 x 128 with 64 KiB pages
@@ -65,7 +79,6 @@ fn zeros_pages_become_resident_only_when_written() {
 	let before = vm_rss_bytes();
 	let mut a = Mat::<f64>::zeros(m, n);
 	let zeros = vm_rss_bytes().saturating_sub(before);
-	// `alloc` followed by a zero fill makes all 128 MiB resident here
 	assert!(
 		zeros < SLACK,
 		"Mat::zeros({m}, {n}) raised VmRSS by {} KiB before any write",
