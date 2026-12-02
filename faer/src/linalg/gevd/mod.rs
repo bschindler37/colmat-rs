@@ -40,14 +40,40 @@ pub enum GevdError {
 	/// scales)
 	NoConvergence,
 }
+impl core::fmt::Display for GevdError {
+	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+		match self {
+			Self::NoConvergence => f.write_str(
+				"generalized eigendecomposition did not converge, or the \
+				 input or a requested eigenvector was not finite",
+			),
+		}
+	}
+}
+impl core::error::Error for GevdError {}
 /// eigendecomposition error
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SelfAdjointGevdError {
-	/// reached max iterations
+	/// the eigendecomposition failed: it did not converge, or the input or
+	/// result was nonfinite
 	NoConvergence,
 	/// B matrix not positive definite
 	NonPositiveDefinite,
 }
+impl core::fmt::Display for SelfAdjointGevdError {
+	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+		match self {
+			Self::NoConvergence => f.write_str(
+				"self-adjoint generalized eigendecomposition did not \
+				 converge, or the input or result was not finite",
+			),
+			Self::NonPositiveDefinite => {
+				f.write_str("B is not positive definite")
+			},
+		}
+	}
+}
+impl core::error::Error for SelfAdjointGevdError {}
 /// generalized schur decomposition parameters
 #[derive(Clone, Copy, Debug)]
 pub struct GeneralizedSchurParams {

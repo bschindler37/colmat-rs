@@ -33,6 +33,16 @@ pub enum SvdError {
 	/// the iteration failed to converge or the input or result was nonfinite
 	NoConvergence,
 }
+impl core::fmt::Display for SvdError {
+	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+		match self {
+			Self::NoConvergence => f.write_str(
+				"SVD did not converge, or the input or result was not finite",
+			),
+		}
+	}
+}
+impl core::error::Error for SvdError {}
 /// svd tuning parameters
 #[derive(Debug, Copy, Clone)]
 pub struct SvdParams {
