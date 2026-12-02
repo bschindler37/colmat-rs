@@ -47,6 +47,7 @@ and safe-minimum handling. Complex-modulus adaptations are identified explicitly
 | tridiagonal_evd | implemented; passing | CHKST 9–12/22–26 where applicable | 60 | evd::lapack | QR/DC properties; no MRRR/range selection/Sturm certification |
 | self_adjoint_evd | implemented; passing (spectrum accuracy fixed by #76) | CHKST reduction/full interface; SYT21/HET21 | 60 | evd::lapack | Lower-triangle ownership; no packed/banded interfaces |
 | lu | implemented; passing | CHKGE, GET01/02/03 | 30 | lu::lapack | Full-pivoting labeled extension; omit RFS/CON |
+| banded_lu | bounded adaptation | D/ZGBT01, D/ZGBT02, threshold from TESTING/dtest.in | 30 | lu::banded::lapack | Square banded LU, no-transpose solve, deterministic fixtures with asymmetric bandwidth and pivot fill, 2-/4-thread tokens. Full CHKGB/DRVGB inputs, transposed solves, refinement and condition estimates omitted. |
 | cholesky | implemented; passing | CHKPO/DRVPO/CHKPS, POT01/02/03 | 30 | cholesky::lapack | LLT/pivoted LLT; omit RFS/CON |
 | indefinite | implemented; passing (#113, fixed by #117) | S/DCHKSY, C/ZCHKHE, SYT01/HET01 | 30 | cholesky::lapack | Separate D; unpivoted LDL extension; no complex-symmetric contract |
 | qr | implemented; passing | CHKQR/CHKQ3, QRT01/02/03 | 30 | qr::lapack | Free column pivoting; no fixed-column JPVT flags or QL/RQ/LQ |
