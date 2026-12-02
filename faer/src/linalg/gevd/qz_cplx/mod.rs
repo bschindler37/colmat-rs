@@ -3,6 +3,30 @@ use super::gen_hessenberg::{make_givens, rot, trot};
 use crate::internal_prelude::*;
 use equator::assert;
 use linalg::matmul::matmul;
+/// `H[(k, k - 1)]` is negligible: below the global tolerance `atol`
+/// (`ulp * norm_max`), or below the local one of LAPACK >= 3.10 `zlaqz0`,
+/// `max(safmin, ulp * (|H[k, k]| + |H[k - 1, k - 1]|))`, which the blocked
+/// path already uses. The global test alone can miss a block whose eigenvalues
+/// are far larger than the active norm's rounding: a 2x2 block with a double
+/// eigenvalue keeps its subdiagonal at a few ulps of the diagonal and, when
+/// that lands just above `atol` (it does with FMA rounding), never deflates, so
+/// the iteration budget runs out and `alpha`, `beta` stay unwritten
+/// (tensor4all/colmat-rs#349).
+fn subdiag_negligible<T: ComplexField>(
+	H: MatRef<'_, T>,
+	k: usize,
+	atol: &T::Real,
+	strict: bool,
+) -> bool {
+	let h = H[(k, k - 1)].abs1();
+	if if strict { h < *atol } else { h <= *atol } {
+		return true;
+	}
+	let ulp = eps::<T::Real>();
+	let safmin = min_positive::<T::Real>();
+	H[(k, k - 1)].abs()
+		<= safmin.fmax(&ulp * (H[(k, k)].abs() + H[(k - 1, k - 1)].abs()))
+}
 #[allow(clippy::too_many_arguments)] // faer kernel shape, kept flat to match upstream
 fn hessenberg_to_qz_unblocked<T: ComplexField>(
 	ilo: usize,
@@ -74,7 +98,7 @@ fn hessenberg_to_qz_unblocked<T: ComplexField>(
 						if ilast == ilo {
 							break 'goto60;
 						}
-						if H[(ilast, ilast - 1)].abs1() <= atol {
+						if subdiag_negligible(H.rb(), ilast, &atol, false) {
 							H[(ilast, ilast - 1)] = zero();
 							break 'goto60;
 						}
@@ -86,7 +110,8 @@ fn hessenberg_to_qz_unblocked<T: ComplexField>(
 							let ilazro;
 							if j == ilo {
 								ilazro = true;
-							} else if H[(j, j - 1)].abs1() < atol {
+							} else if subdiag_negligible(H.rb(), j, &atol, true)
+							{
 								H[(j, j - 1)] = zero();
 								ilazro = true;
 							} else {
