@@ -27,14 +27,34 @@
   it writes every byte, which is what #307 already did.
 - Rejected: lowering the alignment of zeroed matrices to 16. Kernels and the
   row padding assume the alignment `align_for` gives.
+- Open: the over-allocation applies to every zeroed matrix and every global
+  allocator. A 1 x 1 `f64` zero matrix takes 120 bytes instead of 64, and under
+  mimalloc or jemalloc, whose aligned `alloc_zeroed` is already lazy, the extra
+  bytes buy nothing. Taking the over-allocated path only above a size threshold
+  (a page, or glibc's 128 KiB mmap threshold) would remove that; it is left to
+  the maintainers.
+- Behaviour change: the page faults that `Mat::zeros` used to take up front,
+  on the calling thread, now happen at the first write to each page. For a
+  matrix filled by a parallel kernel (a product into `zeros`, a factorization on
+  a team) the faults happen inside the threaded region, and first-touch NUMA
+  placement follows the writing threads instead of the caller.
 
 ## Verification conclusions and constraints
 
 - `faer/tests/zeros_lazy_pages.rs` (Linux only, its own process): on this
-  branch `Mat::<f64>::zeros(4096, 4096)` raises `VmRSS` by under 4 MiB, then
-  writing the lower triangle makes resident exactly the pages that hold it
-  (within 4 MiB), and writing the rest makes the whole 128 MiB resident. On
-  `main` (f79457c5) the first assertion fails with 131084 KiB.
+  branch a 128 MiB `Mat::<f64>::zeros` raises `VmRSS` by under 4 MiB, then
+  writing a lower-trapezoidal half (column `j`, rows `j * m / n..m`) makes
+  resident exactly the pages that hold it (within 4 MiB), and writing the rest
+  makes the whole 128 MiB resident. The columns span 16 base pages (8192 x 2048
+  with 4 KiB pages, 131072 x 128 with 64 KiB pages), so the page rounding at the
+  ends of each column's written part stays near the same fraction (0.59 of the
+  buffer) for any page size. On `main` (f79457c5) the first assertion fails
+  with 131080 KiB.
+- The test returns early, with a message, when `MALLOC_PERTURB_` is set (glibc's
+  `calloc` then writes every page) or `prctl(PR_SET_THP_DISABLE)` fails (e.g.
+  in a seccomp or gVisor sandbox). It still assumes an allocator that serves a
+  128 MiB `calloc` from fresh pages: glibc does (musl was not checked); ASan,
+  Valgrind or a preloaded junk-filling allocator do not.
 - The test disables transparent huge pages for its process
   (`prctl(PR_SET_THP_DISABLE)`). With THP set to `always` (x86_64 laptop,
   kernel 7.3), writing only the lower triangle made the whole matrix resident
@@ -44,8 +64,10 @@
   write-free part (a zero matrix that is not touched) holds with THP on as well.
 - At page granularity the lower triangle of a 4096 x 4096 `f64` matrix is 0.67
   of the buffer, not 0.5: a column is 32 KiB (8 pages) and the triangle starts
-  partway into each column's pages. The fraction tends to one half as columns
-  get longer.
+  partway into each column's pages, so only a third stays off RSS. The fraction
+  tends to one half as columns get longer (about 0.55 at `m = 10121` with 4 KiB
+  pages), and with 64 KiB pages a 4096-row `f64` column fits in one page, so a
+  triangle-only writer saves nothing there.
 - `test_zeros_storage` (f32/f64/c32/c64, shapes with zero, one and padded
   dimensions) checks the alignment, the zero padding, and every path that frees
   or moves the buffer: drop, `into_shape`, `truncate` then regrowth inside the

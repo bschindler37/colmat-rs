@@ -32,57 +32,72 @@ fn zeros_pages_become_resident_only_when_written() {
 	}
 	const PR_SET_THP_DISABLE: c_int = 41;
 	const _SC_PAGESIZE: c_int = 30;
-	// with transparent huge pages one write faults in a whole 2 MiB page, and
-	// every 2 MiB of a column-major 4096 x 4096 f64 matrix holds part of the
-	// lower triangle, so this process counts base pages instead
+	// the residency claim needs an allocator that leaves fresh pages untouched;
+	// glibc's `calloc` writes them when `MALLOC_PERTURB_` is set
+	if std::env::var_os("MALLOC_PERTURB_").is_some() {
+		eprintln!("skipped: MALLOC_PERTURB_ makes calloc write every page");
+		return;
+	}
+	// with transparent huge pages one write faults in a whole 2 MiB page, which
+	// holds part of the written region in every column below, so this process
+	// counts base pages instead
 	let zero: c_ulong = 0;
-	assert!(
-		unsafe { prctl(PR_SET_THP_DISABLE, 1 as c_ulong, zero, zero, zero) }
-			== 0
-	);
+	if unsafe { prctl(PR_SET_THP_DISABLE, 1 as c_ulong, zero, zero, zero) } != 0
+	{
+		eprintln!("skipped: prctl(PR_SET_THP_DISABLE) is not available");
+		return;
+	}
 	let page = unsafe { sysconf(_SC_PAGESIZE) } as usize;
 	assert!(page.is_power_of_two());
 
 	const MIB: usize = 1024 * 1024;
 	// slack for whatever else the process touches between two readings
 	const SLACK: usize = 4 * MIB;
-	let n = 4096;
 	let size = core::mem::size_of::<f64>();
-	let bytes = n * n * size;
+	// a 128 MiB matrix whose columns span 16 pages, so that page rounding at
+	// the ends of the written part of a column stays small for any base page
+	// size: 8192 x 2048 with 4 KiB pages, 131072 x 128 with 64 KiB pages
+	let bytes = 128 * MIB;
+	let m = 16 * page / size;
+	let n = bytes / (m * size);
+	assert!(n >= 2);
 
 	let before = vm_rss_bytes();
-	let mut a = Mat::<f64>::zeros(n, n);
-	let zeros = vm_rss_bytes() - before;
+	let mut a = Mat::<f64>::zeros(m, n);
+	let zeros = vm_rss_bytes().saturating_sub(before);
 	// `alloc` followed by a zero fill makes all 128 MiB resident here
 	assert!(
 		zeros < SLACK,
-		"Mat::zeros({n}, {n}) raised VmRSS by {} KiB before any write",
+		"Mat::zeros({m}, {n}) raised VmRSS by {} KiB before any write",
 		zeros / 1024,
 	);
 
-	// the lower triangle, the storage of a lower Cholesky factor. the pages it
-	// covers: column `j` writes rows `j..n`, from its own first page to the
-	// page holding its last row
+	// column `j` writes rows `j * m / n..m`: half of the entries, the shape of
+	// a lower triangle (a lower Cholesky factor) stretched to a tall matrix.
+	// the pages it covers run from the page of its first written row to the
+	// page of its last row
+	let first_row = |j: usize| j * m / n;
 	let base = a.as_ptr().addr();
 	let stride = a.col_stride() as usize * size;
+	assert!(stride == m * size);
 	let mut pages = std::collections::BTreeSet::new();
 	for j in 0..n {
-		let first = (base + j * stride + j * size) / page;
-		let last = (base + j * stride + (n - 1) * size) / page;
+		let first = (base + j * stride + first_row(j) * size) / page;
+		let last = (base + j * stride + (m - 1) * size) / page;
 		pages.extend(first..=last);
 	}
 	let expected = pages.len() * page;
 	assert!(expected < bytes * 3 / 4);
 	for j in 0..n {
-		for i in j..n {
+		for i in first_row(j)..m {
 			a[(i, j)] = 1.0;
 		}
 	}
-	let lower = vm_rss_bytes() - before;
+	let lower = vm_rss_bytes().saturating_sub(before);
 	assert!(
 		lower.abs_diff(expected) < SLACK,
-		"writing the lower triangle made {} KiB resident; its pages hold {} \
-		 KiB, the matrix {} KiB",
+		"writing the lower part made {} KiB resident; its pages hold {} KiB, \
+		 the matrix {} KiB",
 		lower / 1024,
 		expected / 1024,
 		bytes / 1024,
@@ -90,16 +105,16 @@ fn zeros_pages_become_resident_only_when_written() {
 
 	// the rest: the measurement does see every page of the matrix
 	for j in 0..n {
-		for i in 0..j {
+		for i in 0..first_row(j) {
 			a[(i, j)] = 1.0;
 		}
 	}
-	let full = vm_rss_bytes() - before;
+	let full = vm_rss_bytes().saturating_sub(before);
 	assert!(
 		full.abs_diff(bytes) < SLACK,
 		"writing every entry made {} KiB resident, the matrix is {} KiB",
 		full / 1024,
 		bytes / 1024,
 	);
-	assert!(a[(0, n - 1)] == 1.0 && a[(n - 1, 0)] == 1.0);
+	assert!(a[(0, n - 1)] == 1.0 && a[(m - 1, 0)] == 1.0);
 }
