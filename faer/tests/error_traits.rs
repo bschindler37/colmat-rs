@@ -18,6 +18,7 @@ use colmat::linalg::gevd::{
 	GevdError, SchurEigenvalueError,
 	SchurReorderError as GevdSchurReorderError, SelfAdjointGevdError,
 };
+use colmat::linalg::lu::banded::BandedLuError;
 use colmat::linalg::pfaffian::PfaffianError;
 use colmat::linalg::polar::PolarError;
 use colmat::linalg::svd::SvdError;
@@ -55,6 +56,7 @@ fn dense_errors() {
 	check(&GevdSchurReorderError { position: 2 });
 	check(&SchurEigenvalueError { position: 2 });
 	check(&PolarError::NoConvergence);
+	check(&BandedLuError::SingularPivot { index: 0 });
 }
 
 #[test]
