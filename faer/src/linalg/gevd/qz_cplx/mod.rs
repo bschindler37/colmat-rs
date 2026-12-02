@@ -1277,6 +1277,7 @@ pub fn hessenberg_to_qz<T: ComplexField>(
 /// it gave up with some block undeflated, in which case the `alpha`, `beta`
 /// pairs of that block are not valid (tensor4all/colmat-rs#352).
 #[track_caller]
+#[allow(clippy::too_many_arguments)] // faer kernel shape, kept flat to match upstream
 pub(super) fn hessenberg_to_qz_converged<T: ComplexField>(
 	A: MatMut<'_, T>,
 	B: MatMut<'_, T>,
