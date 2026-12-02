@@ -54,8 +54,8 @@ impl core::error::Error for GevdError {}
 /// eigendecomposition error
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SelfAdjointGevdError {
-	/// the eigendecomposition failed: it did not converge, or the input or
-	/// result was nonfinite
+	/// the self-adjoint eigendecomposition of the reduced problem did not
+	/// converge
 	NoConvergence,
 	/// B matrix not positive definite
 	NonPositiveDefinite,
@@ -64,12 +64,12 @@ impl core::fmt::Display for SelfAdjointGevdError {
 	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
 		match self {
 			Self::NoConvergence => f.write_str(
-				"self-adjoint generalized eigendecomposition did not \
-				 converge, or the input or result was not finite",
+				"self-adjoint generalized eigendecomposition did not converge",
 			),
-			Self::NonPositiveDefinite => {
-				f.write_str("B is not positive definite")
-			},
+			Self::NonPositiveDefinite => f.write_str(
+				"self-adjoint generalized eigendecomposition: B is not \
+				 positive definite",
+			),
 		}
 	}
 }

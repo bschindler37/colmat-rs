@@ -30,7 +30,9 @@ pub enum ComputeSvdVectors {
 /// svd error
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SvdError {
-	/// the iteration failed to converge or the input or result was nonfinite
+	/// the iteration failed to converge or the input or result was nonfinite;
+	/// an entry point may also return it for an input condition listed in its
+	/// `# Errors` section
 	NoConvergence,
 }
 impl core::fmt::Display for SvdError {

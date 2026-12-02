@@ -33,7 +33,9 @@ impl<T: RealField> Mul<T> for ApproxEq<T> {
 pub struct ApproxEqError;
 impl core::fmt::Display for ApproxEqError {
 	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-		f.write_str("values differ by more than the tolerance")
+		f.write_str(
+			"approximate comparison: values differ by more than the tolerance",
+		)
 	}
 }
 impl core::error::Error for ApproxEqError {}
@@ -50,8 +52,12 @@ impl<Rows: Shape, Cols: Shape, Error: core::fmt::Debug> core::fmt::Display
 {
 	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
 		match self {
-			Self::DimMismatch => f.write_str("dimensions differ"),
-			Self::Elements(v) => write!(f, "{} elements differ", v.len()),
+			Self::DimMismatch => {
+				f.write_str("matrix comparison: dimensions differ")
+			},
+			Self::Elements(v) => {
+				write!(f, "matrix comparison: {} elements differ", v.len())
+			},
 		}
 	}
 }
@@ -72,8 +78,12 @@ impl<Rows: Shape, Error: core::fmt::Debug> core::fmt::Display
 {
 	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
 		match self {
-			Self::DimMismatch => f.write_str("dimensions differ"),
-			Self::Elements(v) => write!(f, "{} elements differ", v.len()),
+			Self::DimMismatch => {
+				f.write_str("column comparison: dimensions differ")
+			},
+			Self::Elements(v) => {
+				write!(f, "column comparison: {} elements differ", v.len())
+			},
 		}
 	}
 }
@@ -94,8 +104,12 @@ impl<Cols: Shape, Error: core::fmt::Debug> core::fmt::Display
 {
 	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
 		match self {
-			Self::DimMismatch => f.write_str("dimensions differ"),
-			Self::Elements(v) => write!(f, "{} elements differ", v.len()),
+			Self::DimMismatch => {
+				f.write_str("row comparison: dimensions differ")
+			},
+			Self::Elements(v) => {
+				write!(f, "row comparison: {} elements differ", v.len())
+			},
 		}
 	}
 }

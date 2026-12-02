@@ -122,19 +122,24 @@ fn solver_errors() {
 fn comparison_errors() {
 	check(&ApproxEqError);
 	check(&CwiseMatError::<usize, usize, ApproxEqError>::DimMismatch);
-	check(&CwiseMatError::<usize, usize, ApproxEqError>::Elements(
-		vec![(0, 1, ApproxEqError), (2, 3, ApproxEqError)],
-	));
+	let e = CwiseMatError::<usize, usize, ApproxEqError>::Elements(vec![
+		(0, 1, ApproxEqError),
+		(2, 3, ApproxEqError),
+	]);
+	check(&e);
+	assert!(e.to_string().contains('2'));
 	check(&CwiseColError::<usize, ApproxEqError>::DimMismatch);
 	check(&CwiseColError::<usize, ApproxEqError>::Elements(vec![(
 		0,
 		ApproxEqError,
 	)]));
 	check(&CwiseRowError::<usize, ApproxEqError>::DimMismatch);
-	check(&CwiseRowError::<usize, ApproxEqError>::Elements(vec![(
-		0,
-		ApproxEqError,
-	)]));
+	let e = CwiseRowError::<usize, ApproxEqError>::Elements(vec![
+		(0, ApproxEqError),
+		(1, ApproxEqError),
+	]);
+	check(&e);
+	assert!(e.to_string().contains('2'));
 	let e = CwiseColError::<usize, ApproxEqError>::Elements(vec![
 		(0, ApproxEqError),
 		(1, ApproxEqError),

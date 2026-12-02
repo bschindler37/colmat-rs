@@ -134,7 +134,7 @@ impl<T: core::fmt::Debug> core::fmt::Display for BicgError<T> {
 			Self::Breakdown { iter_count, .. } => write!(
 				f,
 				"BiCGSTAB broke down numerically after {iter_count} \
-				 iterations; restart from the returned iterate"
+				 iterations; the last finite iterate is kept in the output"
 			),
 		}
 	}

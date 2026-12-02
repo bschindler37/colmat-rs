@@ -50,10 +50,10 @@ upstream `faer`.
 
 - EXPERIMENT: `Display` and `core::error::Error` for every public error type that lacked them
   ([#348](https://github.com/tensor4all/colmat-rs/issues/348)): `linalg::{svd, evd, gevd, polar}`
-  (including `evd::sylvester` and `evd::balance`), `TryReserveError`,
+  (including `linalg::evd::{SylvesterError, BalanceError}`), `TryReserveError`,
   `matrix_free::{conjugate_gradient, bicgstab, lsmr}` and `utils::approx`. Unconditional
-  (`core::fmt`, `core::error`), no `source()`, messages taken from the variant docs; the docs of
-  `EvdError` and `SelfAdjointGevdError` are corrected to match what the functions return.
+  (`core::fmt`, `core::error`), no `source()`, messages taken from the variant docs; the doc of
+  `EvdError::NoConvergence` is corrected to match what the functions return.
   `linalg::lu::partial_pivoting::factor::LdltError` is left out on maintainer request. Upstream
   faer at Codeberg `0ecd846` has the same gap; nothing was filed upstream (deferred-feedback
   rule). Evidence: `faer/tests/error_traits.rs`; no performance claim.

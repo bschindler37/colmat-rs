@@ -74,8 +74,8 @@ impl core::fmt::Display for PolarError {
 	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
 		match self {
 			Self::NoConvergence => f.write_str(
-				"polar decomposition did not converge, or P is not \
-				 representable",
+				"polar decomposition did not converge, the input was not \
+				 finite, or P is not representable",
 			),
 		}
 	}

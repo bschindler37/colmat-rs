@@ -47,8 +47,9 @@ impl core::fmt::Display for SylvesterError {
 	fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
 		match self {
 			Self::NearCommonEigenvalues => f.write_str(
-				"Sylvester equation: A and -B have common or very close \
-				 eigenvalues; X holds a perturbed solution",
+				"Sylvester equation: A and -B (Lyapunov: A and -A^H) have \
+				 common or very close eigenvalues; X holds a perturbed \
+				 solution",
 			),
 			Self::NoConvergence => f.write_str(
 				"Sylvester solve failed: non-finite input, Schur \

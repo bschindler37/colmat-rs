@@ -22,8 +22,9 @@ impl core::fmt::Display for SchurEigenvalueError {
 		let Self { position } = self;
 		write!(
 			f,
-			"cannot scale or evaluate the real conjugate block at row \
-			 {position} in the working precision"
+			"generalized Schur eigenvalue extraction failed: cannot scale or \
+			 evaluate the real conjugate block at row {position} in the \
+			 working precision"
 		)
 	}
 }

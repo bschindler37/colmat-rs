@@ -126,9 +126,10 @@ Numbers are tensor4all/colmat-rs issues or PRs.
   both `SchurReorderError`s (evd and gevd), `SchurEigenvalueError`, `TryReserveError`, `CgError`,
   `BicgError`, `LsmrError` and the comparison errors of `utils::approx`. The impls are
   unconditional (also under `no_std`), so these errors can sit in a `source()` chain,
-  `Box<dyn Error>` or `anyhow`. The docs of `EvdError::NoConvergence` and
-  `SelfAdjointGevdError::NoConvergence` now also name the nonfinite input and result they were
-  already returned for. `linalg::lu::partial_pivoting::factor::LdltError` is left out.
+  `Box<dyn Error>` or `anyhow`. The doc of `EvdError::NoConvergence` now also names the
+  nonfinite input and result it was already returned for; the doc of
+  `SelfAdjointGevdError::NoConvergence` now says it reports a failure of the reduced
+  eigendecomposition. `linalg::lu::partial_pivoting::factor::LdltError` is left out.
 
 # colmat 0.34.0 (tensor4all fork; with colmat-traits 0.25.0)
 

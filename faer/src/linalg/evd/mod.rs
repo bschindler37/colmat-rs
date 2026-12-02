@@ -41,7 +41,9 @@ use tridiag::TridiagParams;
 /// eigendecomposition error
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum EvdError {
-	/// the iteration did not converge, or the input or result was nonfinite
+	/// the iteration did not converge, or the input or result was nonfinite;
+	/// an entry point may also return it for an input condition listed in its
+	/// `# Errors` section
 	NoConvergence,
 }
 impl core::fmt::Display for EvdError {

@@ -105,14 +105,16 @@ Import the trait: `use colmat::linalg::solvers::Solve;`. Two families:
 ## Errors
 
 Which calls can fail is a property of the algorithm, not of the spelling. Every public error type
-implements `Display` and `core::error::Error` (also under `no_std`), so `?` into `Box<dyn Error>` or
-`anyhow` works:
+implements `Display` and `core::error::Error` (also under `no_std`), except
+`linalg::lu::partial_pivoting::factor::LdltError`, which nothing returns. So `?` into
+`Box<dyn Error + Send + Sync>` or `anyhow::Error` works for the errors listed here (anyhow needs
+`Send + Sync + 'static`):
 
 - `SvdError::NoConvergence` (`faer/src/linalg/svd/mod.rs:32`)
 - `EvdError::NoConvergence` (`faer/src/linalg/evd/mod.rs:43`)
 - `LltError::NonPositivePivot { index }` (`faer/src/linalg/cholesky/llt/factor.rs:22`)
 - `LdltError::ZeroPivot { index }` (`faer/src/linalg/cholesky/ldlt/factor.rs:829`)
-- `SelfAdjointGevdError::{NoConvergence, NonPositiveDefinite}` (`faer/src/linalg/gevd/mod.rs:55`)
+- `SelfAdjointGevdError::{NoConvergence, NonPositiveDefinite}` (`faer/src/linalg/gevd/mod.rs:56`)
 - `GevdError::NoConvergence` (`faer/src/linalg/gevd/mod.rs:37`)
 
 LU, QR and LBLT return no `Result`: a singular pivot is a property of the factor, not an error. Read
