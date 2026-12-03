@@ -24,6 +24,7 @@ type, so one Rust function serves all four where the algorithm applies to comple
 | `?gerqf`, `?orgrq`, `?ungrq` | RQ factorization, form `Q` | `rq_in_place`, `rq::no_pivoting::unitary::unitary` | `faer/src/linalg/rq/no_pivoting/factor.rs:41`, `faer/src/linalg/rq/no_pivoting/unitary.rs:28` |
 | `?gels` | Least squares through QR | `Qr::solve_lstsq` (`SolveLstsq`) | `faer/src/linalg/solvers.rs:851` |
 | `?gelsd`, `?gelss` | Least squares / minimum norm through SVD | `Svd::solve_lstsq` (`SolveLstsq`) | `faer/src/linalg/solvers.rs:851` |
+| `?pbtrf('L')`, `?pbtrs('L')` | Positive-definite banded Cholesky and reusable solves | `linalg::cholesky::banded::cholesky_in_place`, then `BandedLltRef::solve_in_place` | `faer/src/linalg/cholesky/banded/mod.rs` |
 | `?potrf` | Cholesky, `A = L L^H` | `MatRef::llt(side, par)`, or `cholesky_in_place` | `faer/src/linalg/solvers.rs:451`, `faer/src/linalg/cholesky/llt/factor.rs:67` |
 | `?pstrf` | Cholesky with complete pivoting and a rank stop | `cholesky_in_place` (pivoted LLT) | `faer/src/linalg/cholesky/llt_pivoting/factor.rs:47` |
 | `?potri` | Inverse from a Cholesky factor | `DenseSolve::inverse` on the `Llt` object | `faer/src/linalg/solvers.rs:58` |
@@ -82,6 +83,6 @@ own row-major interface does the same copy, so this is the same cost, made invis
 ## Open gaps
 
 Condition estimation (`gecon`, `trcon`, `pocon`), `?syevr`'s range and Sturm-count interface,
-`?stebz`/`?stein`, the expert drivers (`?gesvx`, `?gelsy`, `?ggglm`), packed storage, transposed banded LU solves, banded Cholesky, and
-the `lwork = -1` query convention have no equivalent. `docs/lapack-validation.md` lists which LAPACK
+`?stebz`/`?stein`, the expert drivers (`?gesvx`, `?gelsy`, `?ggglm`), packed storage, transposed banded LU solves,
+upper-band Cholesky, and the `lwork = -1` query convention have no equivalent. `docs/lapack-validation.md` lists which LAPACK
 test families were ported and which were deliberately omitted.

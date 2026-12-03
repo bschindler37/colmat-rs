@@ -11,17 +11,9 @@
 // See COPYING.LAPACK.BSD.
 
 use super::*;
+use crate::linalg::tests::lapack_band::{matrix_norm, solve_ratio};
 use alloc::vec::Vec;
 use dyn_stack::MemBuffer;
-
-fn matrix_norm<T: ComplexField>(a: MatRef<'_, T>) -> T::Real {
-	a.col_iter()
-		.map(|col| col.iter().fold(zero::<T::Real>(), |sum, x| sum + x.abs()))
-		.fold(zero::<T::Real>(), |max, col| {
-			core::assert!(col.is_finite(), "non-finite column norm");
-			max.fmax(col)
-		})
-}
 
 fn reconstruction_ratio<T: ComplexField>(
 	a: MatRef<'_, T>,
@@ -72,35 +64,6 @@ fn reconstruction_ratio<T: ComplexField>(
 	} else {
 		zero()
 	}
-}
-
-fn solve_ratio<T: ComplexField>(
-	a: MatRef<'_, T>,
-	x: MatRef<'_, T>,
-	b: MatRef<'_, T>,
-) -> T::Real {
-	let epsilon = eps::<T::Real>() * from_f64::<T::Real>(0.5);
-	if a.nrows() == 0 || x.ncols() == 0 {
-		return zero();
-	}
-	let anorm = matrix_norm(a);
-	if anorm == zero() {
-		return epsilon.recip();
-	}
-	let residual = b - a * x;
-	let mut max = zero::<T::Real>();
-	for (r, x) in residual.col_iter().zip(x.col_iter()) {
-		let rnorm = r.iter().fold(zero::<T::Real>(), |sum, q| sum + q.abs1());
-		let xnorm = x.iter().fold(zero::<T::Real>(), |sum, q| sum + q.abs1());
-		let ratio = if xnorm == zero() {
-			epsilon.recip()
-		} else {
-			((rnorm / &anorm) / xnorm) / &epsilon
-		};
-		core::assert!(ratio.is_finite(), "non-finite solve residual");
-		max = max.fmax(ratio);
-	}
-	max
 }
 
 fn fixture<T: ComplexField>(
