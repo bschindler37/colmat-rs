@@ -110,6 +110,24 @@ Numbers are tensor4all/colmat-rs issues or PRs.
 
 ## Added
 
+- Truncated-SVD minimum-norm least squares, `linalg::svd::svd_lstsq` and `lstsq_from_svd` (#347),
+  the LAPACK `?gelss` analogue, for f32, f64, c32 and c64, with `Par` and scratch queries (exact for
+  `lstsq_from_svd`; sufficient for `svd_lstsq`, which includes `svd`'s own query). `A` may be tall,
+  square or wide, and `x` is only written. `SvdLstsqParams { abs_tol, rel_tol }` sets the cut-off
+  `max(abs_tol, rel_tol * sigma_max)`: the default is `rel_tol = max(m, n) * eps`, and a value equal
+  to the threshold is dropped. `SvdLstsqInfo::rank` returns the number kept; rank 0 writes `X = 0`.
+  The comparison is made in the scalar's real type: `rel_tol`'s mantissa is rounded to that type
+  first, multiplied by `sigma_max`'s mantissa and rounded, and both exponents are applied afterwards
+  (so the exponent range is kept, but the threshold is not the correctly rounded product).
+  - Non-finite values: a negative or NaN `abs_tol` counts as 0. The relative term is 0 when
+    `sigma_max` is not finite. A NaN singular value is kept, and a zero one is never inverted.
+  - Allocation: the call makes no allocation of its own. Where `matmul` falls back to the `gemm`
+    crate it may allocate (#56), and `svd` allocates on a team.
+  - Range: the solve is the plain `U^H B`, the division by `sigma`, and the product with `V`. Nothing
+    is rescaled, so an intermediate can over- or underflow for finite inputs even when the exact
+    solution is representable. No range-safe guarantee is made; this is the owner's proposal for
+    maintainer acceptance.
+  - `Svd::solve_lstsq` is unchanged. No performance claim.
 - Polar decomposition, `linalg::polar` (#60): `left_polar` (`A = W P`, `m >= n`) and
   `right_polar` (`A = P W^H`, `m <= n`) with the conventions of MatrixAlgebraKit.jl, exact
   scratch queries and `Par`, for f32, f64, c32 and c64. `PolarParams::method` selects the thin

@@ -107,6 +107,27 @@ upstream `faer`.
   allocation gate, residual and back-transformation tests are recorded in the
   proposing PR. No performance claim or adoption is made. [Design and verification scope](docs/worklogs/2026-11-17-gevd-from-saved-schur.md).
 
+- EXPERIMENT: truncated-SVD minimum-norm least squares, `linalg::svd::{lstsq_from_svd,
+  svd_lstsq}` (the LAPACK `?gelss` analogue), for f32/f64/c32/c64
+  ([#347](https://github.com/tensor4all/colmat-rs/issues/347)).
+  - Scratch queries: exact for `lstsq_from_svd`, and empty when `k` or `nrhs` is 0. `svd_lstsq`'s
+    query is sufficient, because it includes `svd`'s.
+  - `SvdLstsqParams { abs_tol, rel_tol }` with a strict cut-off and the default
+    `rel_tol = max(m, n) * eps`. `rel_tol * sigma_max` is formed from `rel_tol`'s mantissa
+    rounded to the real type times `sigma_max`'s, with the exponents applied afterwards. `SvdLstsqInfo::rank` returns the number kept.
+  - Tall, square and wide `A`; separate `x` and `rhs`; no allocation of its own.
+  - The solve is the plain `W = U_k^H B`, the kept rows divided by `sigma`, and `X = V_K W_K`. There
+    is no rescaling: intermediate over- and underflow are documented limits, the owner's proposal for
+    maintainer acceptance.
+  - Independent of `SolveLstsqCore`, which is unchanged. The default cut-off is not `?gelss`'s.
+  - Tests: unit tests in `linalg::svd::tests::lstsq` (four dtypes), `faer/tests/svd_lstsq.rs`,
+    `faer/tests/svd_lstsq_no_alloc.rs` and `faer/tests/svd_lstsq_team_no_alloc.rs`. The latter's
+    `svd_lstsq` half is ignored, because `svd` on a team allocates.
+  - LAPACK: DRVLS's `?gelss` results 11-14 in the `lstsq` family, 882 + 12 calls per dtype with 0
+    diagnostics.
+  - No performance claim.
+  Record: [worklog](docs/worklogs/2026-12-02-svd-lstsq-347.md).
+
 ## Status legend
 
 - **TODO** — not started. The issue column names the driving issue, or `—`.
