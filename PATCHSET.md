@@ -30,6 +30,13 @@ upstream `faer`.
   and public contract tests.
   [Design and verification](docs/worklogs/2026-12-03-tridiagonal-solve-351.md).
 
+- EXPERIMENT: lower-band Cholesky and reusable solves,
+  `linalg::cholesky::banded` ([#351](https://github.com/tensor4all/colmat-rs/issues/351), PR 3).
+  Uses LAPACK lower-band storage for symmetric and Hermitian positive-definite
+  matrices, typed `LltError`, and parallel RHS columns. Covers f32/f64/c32/c64.
+  Evidence is the `banded_cholesky` LAPACK validation family and public contract
+  tests. [Design and verification](docs/worklogs/2026-12-03-banded-cholesky-351.md).
+
 - EXPERIMENT: packed QL and RQ factorizations, `linalg::ql::no_pivoting` and
   `linalg::rq::no_pivoting` (`_in_place` kernel, the QR/LQ scratch query for the
   same shape, `Par`,

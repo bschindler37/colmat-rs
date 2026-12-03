@@ -31,6 +31,12 @@ class Runner(unittest.TestCase):
             self.assertEqual(v.classify(name), 'tridiagonal_solve')
             self.assertEqual(v.expected_records({'svd': [], 'tridiagonal_solve': [name]}), 1)
 
+    def test_banded_cholesky_selection(self):
+        for suffix in ('cases', 'parallel'):
+            name = 'linalg::cholesky::banded::lapack::c64::lapack_banded_cholesky_' + suffix
+            self.assertEqual(v.classify(name), 'banded_cholesky')
+            self.assertEqual(v.expected_records({'svd': [], 'banded_cholesky': [name]}), 1)
+
     def test_classification_and_empty_selection(self):
         self.assertEqual(v.classify('linalg::evd::lapack::f64::lapack_schur_cases'), 'schur')
         self.assertEqual(v.classify('linalg::evd::lapack::f64::lapack_schur_reorder_cases'), 'schur_reorder')
