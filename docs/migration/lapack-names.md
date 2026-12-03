@@ -13,6 +13,7 @@ type, so one Rust function serves all four where the algorithm applies to comple
 | `?getc2` | LU with complete pivoting | `MatRef::full_piv_lu(par)`, or `lu_in_place` | `faer/src/linalg/solvers.rs:414`, `faer/src/linalg/lu/full_pivoting/factor.rs:581` |
 | `?getrs`, `?gesv` | Solve from an existing LU / factor and solve | `Solve::solve_in_place`, `Solve::solve` | `faer/src/linalg/solvers.rs:119`, `:231` |
 | `?gbtrf`, `?gbtrs('N')` | Square general banded LU with partial pivoting and reusable solves | `linalg::lu::banded::lu_in_place`, then `BandedLuRef::solve_in_place` | `faer/src/linalg/lu/banded/mod.rs` |
+| `?gtsv` | General tridiagonal solve with partial pivoting | `linalg::lu::tridiagonal::solve_in_place` | `faer/src/linalg/lu/tridiagonal/mod.rs` |
 | `?getri` | Inverse from a factorization | `DenseSolve::inverse` | `faer/src/linalg/solvers.rs:58` |
 | `?gecon` | Reciprocal condition estimate | **No equivalent** | — |
 | `?geqrf` | QR factorization | `MatRef::qr(par)`, or `qr_in_place` | `faer/src/linalg/solvers.rs:420`, `faer/src/linalg/qr/no_pivoting/factor.rs:407` |
