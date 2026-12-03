@@ -172,9 +172,9 @@ of that replaces a local run of the focused test.
 
 ## 10. What this checklist deliberately does not cover
 
-- Packed storage, banded families beyond general banded LU, `?RFS`/`?CON` condition and error
-  estimates, MRRR and range selection, and the generalized nonsymmetric eigenproblem are outside
-  the current LAPACK adaptation. Adding them requires extending the validation program.
+- Packed storage, banded families beyond general banded LU and tridiagonal solves, `?RFS`/`?CON`
+  condition and error estimates, MRRR and range selection, and the generalized nonsymmetric
+  eigenproblem are outside the current LAPACK adaptation. Adding them requires extending the validation program.
 - The LAPACK case generator is a bounded adaptation, not `LATMS`/`LATMR`'s random sequence; a
   fixture that needs a new distribution belongs in a small ordinary test unless it is calibrated
   against a checker.

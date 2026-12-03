@@ -22,6 +22,14 @@ upstream `faer`.
   Evidence is the `banded_lu` LAPACK validation family and public contract
   tests. [Design and verification](docs/worklogs/2026-12-02-banded-lu-351.md).
 
+- EXPERIMENT: general tridiagonal solves with partial pivoting between adjacent rows,
+  `linalg::lu::tridiagonal` ([#351](https://github.com/tensor4all/colmat-rs/issues/351), PR 2).
+  Uses three diagonals, caller scratch for pivot flags and second-superdiagonal
+  fill, a typed singular-pivot error, and parallel RHS columns. Covers
+  f32/f64/c32/c64. Evidence is the `tridiagonal_solve` LAPACK validation family
+  and public contract tests.
+  [Design and verification](docs/worklogs/2026-12-03-tridiagonal-solve-351.md).
+
 - EXPERIMENT: packed QL and RQ factorizations, `linalg::ql::no_pivoting` and
   `linalg::rq::no_pivoting` (`_in_place` kernel, the QR/LQ scratch query for the
   same shape, `Par`,
