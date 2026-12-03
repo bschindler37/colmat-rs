@@ -601,8 +601,8 @@ impl<
 	/// run, and the issue's independently built crate reproduced the direction at a larger
 	/// magnitude. Size the width from your own measurement of your own input rather than from the
 	/// shape alone. The team-width policy is
-	/// [tensor4all/colmat-rs#280](https://github.com/tensor4all/colmat-rs/issues/280); the larger
-	/// sizes that do profit from a team are
+	/// [tensor4all/colmat-rs#280](https://github.com/tensor4all/colmat-rs/issues/280); the larger f64
+	/// sizes are covered by
 	/// [tensor4all/colmat-rs#259](https://github.com/tensor4all/colmat-rs/issues/259) and
 	/// [tensor4all/colmat-rs#83](https://github.com/tensor4all/colmat-rs/issues/83).
 	pub fn singular_values(
