@@ -143,6 +143,60 @@ fn parallel_regions_allocate_nothing() {
 					parallel > 0,
 					"banded solve did not dispatch to the held team"
 				);
+
+				use colmat::linalg::lu::tridiagonal;
+				let (mut lower, mut diagonal, mut upper) =
+					(vec![0.0; n - 1], vec![0.0; n], vec![0.0; n - 1]);
+				let mut scratch = MemBuffer::new(
+					tridiagonal::solve_in_place_scratch::<f64>(n, nrhs),
+				);
+				let (allocations, parallel) = counted(|| {
+					lower.fill(2.0);
+					diagonal.fill(0.0);
+					upper.fill(1.0);
+					rhs.copy_from(&b);
+					tridiagonal::solve_in_place(
+						&mut lower,
+						&mut diagonal,
+						&mut upper,
+						rhs.as_mut(),
+						par.reborrow(),
+						MemStack::new(&mut scratch),
+					)
+					.unwrap();
+				});
+				assert_eq!(allocations, 0, "tridiagonal solve allocated");
+				assert!(
+					parallel > 0,
+					"tridiagonal solve did not dispatch to the held team"
+				);
+
+				use colmat::linalg::cholesky::banded as banded_llt;
+				let original = Mat::from_fn(3, n, |i, _| if i == 0 { 6.0 } else { 1.0 });
+				let mut band = original.clone();
+				let mut factor_mem = MemBuffer::new(banded_llt::cholesky_in_place_scratch());
+				let mut solve_mem = MemBuffer::new(banded_llt::solve_in_place_scratch());
+				let (allocations, parallel) = counted(|| {
+					band.copy_from(&original);
+					rhs.copy_from(&b);
+					let llt = banded_llt::cholesky_in_place(
+						band.as_mut(),
+						2,
+						par.reborrow(),
+						MemStack::new(&mut factor_mem),
+					)
+					.unwrap();
+					llt.solve_in_place(
+						rhs.as_mut(),
+						par.reborrow(),
+						MemStack::new(&mut solve_mem),
+					);
+				});
+				assert_eq!(allocations, 0, "banded Cholesky or solve allocated");
+				assert!(
+					parallel > 0,
+					"banded Cholesky solve did not dispatch to the held team"
+				);
 			}
 			// Identity-seeded thin Q on a held team: output and scratch are reused.
 			if width <= 8 {

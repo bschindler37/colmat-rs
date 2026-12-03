@@ -13,6 +13,7 @@
 //! The storage and elimination conventions follow LAPACK 3.12.0's `?GBTF2`
 //! and the no-transpose path of `?GBTRS` (OpenBLAS `791b02a1a00c996b66a894f6df93421c53b62d80`,
 //! `lapack-netlib/SRC`). Pivots use Rust's zero-based row indices.
+use super::divide_pivot;
 use crate::internal_prelude::*;
 
 /// An error from [`lu_in_place`].
@@ -140,7 +141,7 @@ pub fn lu_in_place<'a, T: ComplexField>(
 		let pivot_value = band[(diagonal, j)].copy();
 		for i in 1..=lower {
 			let entry = &mut band[(diagonal + i, j)];
-			*entry = divide(entry, &pivot_value);
+			*entry = divide_pivot(entry, &pivot_value);
 		}
 		for col in j + 1..=last {
 			let row = diagonal - (col - j);
@@ -218,25 +219,13 @@ impl<T: ComplexField> BandedLuRef<'_, T> {
 		}
 		// Back substitution by column keeps the active part of U contiguous.
 		for j in (0..n).rev() {
-			let value = divide(&rhs[j], &self.band[(diagonal, j)]);
+			let value = divide_pivot(&rhs[j], &self.band[(diagonal, j)]);
 			rhs[j] = value.copy();
 			for i in 1..=diagonal.min(j) {
 				rhs[j - i] -= &(&self.band[(diagonal - i, j)] * &value);
 			}
 		}
 	}
-}
-
-#[inline]
-fn divide<T: ComplexField>(lhs: &T, rhs: &T) -> T {
-	if T::IS_REAL {
-		return lhs / rhs;
-	}
-	// The scalar complex `Div` squares the denominator. The shared scaled
-	// division also handles representable quotients at the IEEE range limits.
-	let (re, im) =
-		linalg::gevd::ladiv(&lhs.real(), &lhs.imag(), &rhs.real(), &rhs.imag());
-	from_real::<T>(&re) + from_real::<T>(&im) * from_f64::<T>(-1.0).sqrt()
 }
 
 #[cfg(test)]
