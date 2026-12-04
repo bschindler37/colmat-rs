@@ -131,11 +131,15 @@ impl<T: core::fmt::Debug> core::fmt::Display for BicgError<T> {
 			Self::NoConvergence { .. } => f.write_str(
 				"BiCGSTAB reached the iteration limit without converging",
 			),
-			Self::Breakdown { iter_count, .. } => write!(
-				f,
-				"BiCGSTAB broke down numerically after {iter_count} \
-				 iterations; the last finite iterate is kept in the output"
-			),
+			Self::Breakdown { iter_count, .. } => {
+				let s = if *iter_count == 1 { "" } else { "s" };
+				write!(
+					f,
+					"BiCGSTAB broke down numerically after {iter_count} \
+					 iteration{s}; the last accepted iterate is kept in the \
+					 output"
+				)
+			},
 		}
 	}
 }

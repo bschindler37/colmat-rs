@@ -3,6 +3,10 @@
 //! has no `source()`, and an error converts into `Box<dyn Error + Send +
 //! Sync>`.
 //!
+//! A new public error type must be added to this file, with one `check` per
+//! variant. The list was last cross-checked with `grep -rnE "pub
+//! (enum|struct) \w*Error" faer/src`.
+//!
 //! `linalg::lu::partial_pivoting::factor::LdltError` is excluded on purpose, on
 //! the maintainer's request:
 //! https://github.com/tensor4all/colmat-rs/issues/348#issuecomment-7351852280
@@ -86,6 +90,11 @@ fn allocation_and_sparse_errors() {
 	check(&TryReserveError::AllocError {
 		layout: core::alloc::Layout::new::<u64>(),
 	});
+	let text = TryReserveError::AllocError {
+		layout: core::alloc::Layout::from_size_align(24, 8).unwrap(),
+	}
+	.to_string();
+	assert!(text.contains("24") && text.contains('8'), "{text}");
 	check(&FaerError::IndexOverflow);
 	check(&FaerError::OutOfMemory);
 	check(&CreationError::Generic(FaerError::OutOfMemory));
@@ -116,6 +125,14 @@ fn solver_errors() {
 		rel_residual: 1.0,
 		iter_count: 4,
 	});
+	let text = BicgError::<f64>::Breakdown {
+		abs_residual: 1.0,
+		rel_residual: 1.0,
+		iter_count: 1,
+	}
+	.to_string();
+	assert!(text.contains("1 iteration"), "{text}");
+	assert!(!text.contains("iterations"), "{text}");
 	check(&LsmrError::<f64>::NoConvergence {
 		abs_residual: 1.0,
 		rel_residual: 1.0,
@@ -149,6 +166,22 @@ fn comparison_errors() {
 		(1, ApproxEqError),
 	]);
 	assert!(e.to_string().contains('2'));
+	let e = CwiseRowError::<usize, ApproxEqError>::Elements(vec![(
+		0,
+		ApproxEqError,
+	)]);
+	assert!(e.to_string().contains("1 element differs"), "{e}");
+	let e = CwiseColError::<usize, ApproxEqError>::Elements(vec![(
+		0,
+		ApproxEqError,
+	)]);
+	assert!(e.to_string().contains("1 element differs"), "{e}");
+	let e = CwiseMatError::<usize, usize, ApproxEqError>::Elements(vec![(
+		0,
+		1,
+		ApproxEqError,
+	)]);
+	assert!(e.to_string().contains("1 element differs"), "{e}");
 }
 
 fn fails() -> Result<(), Box<dyn core::error::Error + Send + Sync + 'static>> {

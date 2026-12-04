@@ -55,8 +55,9 @@ impl<Rows: Shape, Cols: Shape, Error: core::fmt::Debug> core::fmt::Display
 			Self::DimMismatch => {
 				f.write_str("matrix comparison: dimensions differ")
 			},
-			Self::Elements(v) => {
-				write!(f, "matrix comparison: {} elements differ", v.len())
+			Self::Elements(v) => match v.len() {
+				1 => f.write_str("matrix comparison: 1 element differs"),
+				n => write!(f, "matrix comparison: {n} elements differ"),
 			},
 		}
 	}
@@ -81,8 +82,9 @@ impl<Rows: Shape, Error: core::fmt::Debug> core::fmt::Display
 			Self::DimMismatch => {
 				f.write_str("column comparison: dimensions differ")
 			},
-			Self::Elements(v) => {
-				write!(f, "column comparison: {} elements differ", v.len())
+			Self::Elements(v) => match v.len() {
+				1 => f.write_str("column comparison: 1 element differs"),
+				n => write!(f, "column comparison: {n} elements differ"),
 			},
 		}
 	}
@@ -107,8 +109,9 @@ impl<Cols: Shape, Error: core::fmt::Debug> core::fmt::Display
 			Self::DimMismatch => {
 				f.write_str("row comparison: dimensions differ")
 			},
-			Self::Elements(v) => {
-				write!(f, "row comparison: {} elements differ", v.len())
+			Self::Elements(v) => match v.len() {
+				1 => f.write_str("row comparison: 1 element differs"),
+				n => write!(f, "row comparison: {n} elements differ"),
 			},
 		}
 	}

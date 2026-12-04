@@ -55,7 +55,8 @@ impl core::error::Error for GevdError {}
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SelfAdjointGevdError {
 	/// the self-adjoint eigendecomposition of the reduced problem did not
-	/// converge
+	/// converge; non-finite input may be reported this way, but is not
+	/// guaranteed to be detected
 	NoConvergence,
 	/// B matrix not positive definite
 	NonPositiveDefinite,

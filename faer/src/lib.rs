@@ -1026,9 +1026,11 @@ impl core::fmt::Display for TryReserveError {
 			Self::CapacityOverflow => f.write_str(
 				"required allocation does not fit within isize bytes",
 			),
-			Self::AllocError { .. } => f.write_str(
-				"allocator could not provide an allocation with the requested \
-				 layout",
+			Self::AllocError { layout } => write!(
+				f,
+				"allocator could not provide {} bytes with alignment {}",
+				layout.size(),
+				layout.align()
 			),
 		}
 	}
